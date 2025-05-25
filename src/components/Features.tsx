@@ -7,43 +7,41 @@ const Features = () => {
     {
       icon: FileText,
       title: "PDF & Text Understanding",
-      description: "Upload documents and get instant summaries and explanations."
+      description: "Upload any text document and get instant summaries and insights"
     },
     {
       icon: Youtube,
       title: "YouTube Summarizer",
-      description: "Get key points from educational videos without watching the entire content."
+      description: "Extract key points from educational videos without watching the entire content"
     },
     {
       icon: Upload,
       title: "File Upload",
-      description: "Supports multiple file formats for comprehensive learning."
+      description: "Support for .txt, .docx, .ppt, .pdf and more file formats"
     },
     {
       icon: Clock,
       title: "Available Anytime",
-      description: "Access your AI tutor 24/7 whenever you need help."
+      description: "Access your AI tutor 24/7, whenever you need study assistance"
     }
   ];
 
   return (
-    <div className="py-16 px-4 bg-white">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-4xl font-bold text-center text-gray-900 mb-4">Features</h2>
-        <p className="text-center text-gray-600 mb-12">
-          Everything you need for smarter studying.
-        </p>
+    <div className="py-20 px-4 bg-gray-50">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-16">
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">Features</h2>
+          <p className="text-xl text-gray-600">Everything you need for smarter studying</p>
+        </div>
         
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
           {features.map((feature, index) => (
-            <div key={index} className="flex items-start p-6 bg-gray-50 rounded-xl hover:bg-gray-100 transition-all duration-300">
-              <div className="bg-blue-100 p-3 rounded-lg mr-4 flex-shrink-0">
-                <feature.icon className="w-6 h-6 text-blue-600" />
+            <div key={index} className="bg-white p-8 rounded-lg border border-gray-200 text-center hover:shadow-lg transition-shadow duration-300">
+              <div className="bg-blue-100 w-16 h-16 rounded-lg flex items-center justify-center mx-auto mb-6">
+                <feature.icon className="w-8 h-8 text-blue-600" />
               </div>
-              <div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature.title}</h3>
-                <p className="text-gray-600">{feature.description}</p>
-              </div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-4">{feature.title}</h3>
+              <p className="text-gray-600 leading-relaxed">{feature.description}</p>
             </div>
           ))}
         </div>
