@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Play, FileText, Youtube } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 const Hero = () => {
   return (
@@ -39,25 +39,25 @@ const Hero = () => {
           </Button>
         </div>
         
-        {/* Features Icons */}
+        {/* Features Icons - Updated to match reference */}
         <div className="flex justify-center gap-8 mb-8">
-          <div className="flex items-center text-blue-600">
-            <div className="bg-blue-100 p-3 rounded-full mr-3">
-              <FileText className="w-6 h-6" />
+          <div className="flex items-center text-gray-700">
+            <div className="bg-blue-600 rounded-full p-1 mr-3">
+              <Check className="w-4 h-4 text-white" />
             </div>
-            <span className="font-medium">PDF & Text Understanding</span>
+            <span className="font-medium">PDF & Text Processing</span>
           </div>
-          <div className="flex items-center text-blue-600">
-            <div className="bg-blue-100 p-3 rounded-full mr-3">
-              <Youtube className="w-6 h-6" />
+          <div className="flex items-center text-gray-700">
+            <div className="bg-blue-600 rounded-full p-1 mr-3">
+              <Check className="w-4 h-4 text-white" />
             </div>
-            <span className="font-medium">YouTube Summarizer</span>
+            <span className="font-medium">YouTube Summarization</span>
           </div>
-          <div className="flex items-center text-blue-600">
-            <div className="bg-blue-100 p-3 rounded-full mr-3">
-              <div className="w-6 h-6 bg-blue-600 rounded"></div>
+          <div className="flex items-center text-gray-700">
+            <div className="bg-blue-600 rounded-full p-1 mr-3">
+              <Check className="w-4 h-4 text-white" />
             </div>
-            <span className="font-medium">AI Assistant</span>
+            <span className="font-medium">24/7 AI Assistant</span>
           </div>
         </div>
         
