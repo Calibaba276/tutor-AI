@@ -7,6 +7,16 @@ const About = () => {
   return (
     <div className="py-12 md:py-16 px-4 sm:px-6 lg:px-24 bg-white">
       <div className="max-w-6xl mx-auto">
+        {/* Image section before the content */}
+        <div className="mb-8 md:mb-12">
+          <div className="bg-gray-200 rounded-lg h-80 md:h-96 lg:h-[500px] w-full flex items-center justify-center">
+            <div className="text-center text-gray-400">
+              <Image className="w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" />
+              <p className="text-lg md:text-xl">About Us Image</p>
+            </div>
+          </div>
+        </div>
+
         <div className="grid lg:grid-cols-2 gap-8 md:gap-16 items-center">
           {/* Left side - Image placeholder */}
           <div className="bg-gray-200 rounded-lg h-64 md:h-96 w-full py-16 md:py-64 flex items-center justify-center order-2 lg:order-1">
