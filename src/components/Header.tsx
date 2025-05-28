@@ -1,23 +1,30 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Menu, X } from 'lucide-react';
 
 const Header = () => {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const toggleMobileMenu = () => {
+    setIsMobileMenuOpen(!isMobileMenuOpen);
+  };
+
   return (
     <header className="bg-white/95 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-      <div className="max-w-7xl mx-auto px-6 py-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center">
             <img 
-              className="w-28 h-auto transition-transform hover:scale-105" 
+              className="w-24 sm:w-28 h-auto transition-transform hover:scale-105" 
               src='../src/images/tutor-ai.png' 
               alt="Tutor AI Logo"
             />
           </div>
           
-          {/* Navigation */}
-          <nav className="hidden md:flex items-center space-x-1">
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center space-x-1">
             <a href="#" className="px-4 py-2 text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium transition-all duration-200">
               Home
             </a>
@@ -35,19 +42,63 @@ const Header = () => {
             </a>
           </nav>
           
-          {/* Auth Buttons */}
-          <div className="flex items-center space-x-3">
+          {/* Desktop Auth Buttons */}
+          <div className="hidden sm:flex items-center space-x-3">
             <Button 
               variant="ghost" 
-              className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium px-6 py-2 transition-all duration-200"
+              className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium px-4 lg:px-6 py-2 transition-all duration-200"
             >
               Sign In
             </Button>
-            <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium px-6 py-2 shadow-md hover:shadow-lg transition-all duration-200">
+            <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium px-4 lg:px-6 py-2 shadow-md hover:shadow-lg transition-all duration-200">
               Get Started
             </Button>
           </div>
+
+          {/* Mobile menu button */}
+          <button
+            onClick={toggleMobileMenu}
+            className="lg:hidden p-2 rounded-md text-gray-700 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+          >
+            {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
         </div>
+
+        {/* Mobile menu */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden mt-4 pb-4 border-t border-gray-200">
+            <nav className="flex flex-col space-y-2 mt-4">
+              <a href="#" className="px-4 py-2 text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium transition-all duration-200">
+                Home
+              </a>
+              <a href="#" className="px-4 py-2 text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium transition-all duration-200">
+                About
+              </a>
+              <a href="#" className="px-4 py-2 text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium transition-all duration-200">
+                How It Works
+              </a>
+              <a href="#" className="px-4 py-2 text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium transition-all duration-200">
+                Features
+              </a>
+              <a href="#" className="px-4 py-2 text-gray-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg font-medium transition-all duration-200">
+                FAQ
+              </a>
+            </nav>
+            
+            {/* Mobile Auth Buttons */}
+            <div className="flex flex-col sm:hidden space-y-2 mt-4">
+              <Button 
+                variant="ghost" 
+                className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium w-full justify-center transition-all duration-200"
+              >
+                Sign In
+              </Button>
+              <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium w-full shadow-md hover:shadow-lg transition-all duration-200">
+                Get Started
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );
