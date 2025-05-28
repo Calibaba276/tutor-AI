@@ -34,14 +34,15 @@ const Features = () => {
           <p className="text-base md:text-lg text-gray-600">Everything you need for smarter studying</p>
         </div>
         
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        {/* Mobile: Single column, Tablet: 2x2 grid, Desktop: 4 columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
           {features.map((feature, index) => (
-            <div key={index} className="bg-white p-4 sm:p-6 rounded-xl border border-gray-100 text-center hover:shadow-sm transition-shadow duration-300">
-              <div className="bg-blue-50 w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 sm:mb-6">
-                <feature.icon className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
+            <div key={index} className="bg-white p-6 md:p-8 rounded-xl border border-gray-100 text-center hover:shadow-lg transition-all duration-300 group">
+              <div className="bg-blue-50 w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:bg-blue-100 transition-colors duration-300">
+                <feature.icon className="w-8 h-8 md:w-10 md:h-10 text-blue-600" />
               </div>
-              <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2 sm:mb-3">{feature.title}</h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{feature.description}</p>
+              <h3 className="text-lg md:text-xl font-semibold text-gray-900 mb-3 md:mb-4">{feature.title}</h3>
+              <p className="text-sm md:text-base text-gray-600 leading-relaxed">{feature.description}</p>
             </div>
           ))}
         </div>
