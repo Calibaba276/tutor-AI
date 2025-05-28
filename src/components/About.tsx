@@ -5,17 +5,8 @@ import { Image } from 'lucide-react';
 
 const About = () => {
   return (
-    <div className="py-12 md:py-16 px-4 sm:px-6 lg:px-24 bg-white">
+    <div id='about' className="bg-gradient-to-b from-blue-70 to-white py-12 scroll-mt-16 md:py-16 px-4 sm:px-6 lg:px-24 bg-white">
       <div className="max-w-6xl mx-auto">
-        {/* Image section before the content */}
-        <div className="mb-8 md:mb-12">
-          <div className="bg-gray-200 rounded-lg h-80 md:h-96 lg:h-[500px] w-full flex items-center justify-center">
-            <div className="text-center text-gray-400">
-              <Image className="w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" />
-              <p className="text-lg md:text-xl">About Us Image</p>
-            </div>
-          </div>
-        </div>
 
         <div className="grid lg:grid-cols-2 gap-8 md:gap-16 items-center">
           {/* Left side - Image placeholder */}
@@ -40,7 +31,7 @@ const About = () => {
                 We believe that technology should enhance education, not replace it. That's why tutor.AI works alongside your existing study methods to help you achieve better results with less stress.
               </p>
             </div>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white px-4 md:px-6 py-2 md:py-3 w-full sm:w-auto">
+            <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-4 md:px-6 py-2 md:py-3 w-full sm:w-auto">
               Learn More About Us
             </Button>
           </div>

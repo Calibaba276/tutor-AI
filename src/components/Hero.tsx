@@ -5,7 +5,7 @@ import { Check, Play, ArrowRight } from 'lucide-react';
 
 const Hero = () => {
   return (
-    <div className="bg-gradient-to-b from-blue-50 to-white py-12 md:py-20 px-4 sm:px-6 lg:px-8">
+    <div id='home' className="scroll-mt-16 bg-gradient-to-b from-blue-50 to-white py-12 md:py-20 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto text-center">
         {/* Logo */}
         <div className="flex justify-center mb-6 md:mb-8">
@@ -31,7 +31,7 @@ const Hero = () => {
         
         {/* Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center items-center mb-8 md:mb-12 px-4">
-          <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white px-6 md:px-8 py-3 w-full sm:w-auto">
+          <Button size="lg" className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:bg-blue-700 text-white px-6 md:px-8 py-3 w-full sm:w-auto">
             Start Learning Smarter
             <ArrowRight className="ml-2 h-4 w-4 md:h-5 md:w-5" />
           </Button>

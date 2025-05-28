@@ -27,7 +27,7 @@ const FAQ = () => {
   ];
 
   return (
-    <div className="py-16 px-4 bg-gray-50">
+    <div id='faq' className="py-16 px-4 bg-gray-50 scroll-mt-16">
       <div className="max-w-4xl mx-auto">
         <h2 className="text-4xl font-bold text-center text-gray-900 mb-4">Frequently Asked Questions</h2>
         <p className="text-center text-gray-600 mb-12">
