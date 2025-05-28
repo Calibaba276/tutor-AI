@@ -4,14 +4,11 @@ import { Button } from '@/components/ui/button';
 
 const Header = () => {
   return (
-    <header className="bg-white border-b border-gray-200 py-4 px-6">
+    <header className="bg-white border-b border-gray-200 -my-2 px-6">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         {/* Logo */}
         <div className="flex items-center">
-          <div className="bg-blue-600 text-white p-2 rounded-lg mr-3">
-            <div className="text-lg font-bold">AI</div>
-          </div>
-          <span className="text-xl font-bold text-gray-900">tutor.AI</span>
+          <img className="w-24" src='../src/images/tutor-ai.png' />
         </div>
         
         {/* Navigation */}

@@ -5,11 +5,11 @@ import { Image } from 'lucide-react';
 
 const About = () => {
   return (
-    <div className="py-20 px-4 bg-white">
-      <div className="max-w-7xl mx-auto">
+    <div className="py-16 px-24 bg-white">
+      <div className="w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           {/* Left side - Image placeholder */}
-          <div className="bg-gray-200 rounded-lg h-96 flex items-center justify-center">
+          <div className="bg-gray-200 rounded-lg h-96 w-x py-64 flex items-center justify-center">
             <div className="text-center text-gray-400">
               <Image className="w-16 h-16 mx-auto mb-4" />
               <p className="text-lg">Image placeholder</p>

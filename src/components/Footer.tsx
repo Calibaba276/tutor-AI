@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 
 const Footer = () => {
   return (
-    <div className="bg-blue-600 text-white">
+    <div className="bg-blue-800 text-white">
       {/* CTA Section */}
       <div className="py-16 px-4">
         <div className="max-w-4xl mx-auto text-center">
@@ -15,11 +15,8 @@ const Footer = () => {
             Join thousands of students who are already studying more effectively with tutor.AI
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button className="bg-white text-blue-600 hover:bg-gray-100 px-8 py-4 text-lg rounded-lg font-semibold">
+            <Button className="bg-white text-blue-800 hover:bg-gray-100 px-8 py-8 text-lg rounded-2xl font-semibold shadow-lg">
               Get Started Free
-            </Button>
-            <Button variant="outline" className="border-2 border-white text-white hover:bg-white hover:text-blue-600 px-8 py-4 text-lg rounded-lg">
-              Watch Demo
             </Button>
           </div>
         </div>
