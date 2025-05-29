@@ -25,8 +25,8 @@ const Footer = () => {
       {/* Footer Links */}
       <div className="bg-gray-900 py-6 md:py-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 mb-6 md:mb-8">
-            <div className="sm:col-span-2 md:col-span-1">
+          <div className="grid grid-cols-4 gap-3 sm:gap-6 md:gap-8 mb-6 md:mb-8">
+            <div className="col-span-4 sm:col-span-4 md:col-span-1 mb-4 sm:mb-6 md:mb-0">
               <div className="flex items-center mb-3 md:mb-4">
                 <div className="bg-blue-600 text-white p-1.5 md:p-2 rounded-lg mr-2 md:mr-3">
                   <div className="text-sm md:text-base font-bold">AI</div>
@@ -38,9 +38,9 @@ const Footer = () => {
               </p>
             </div>
             
-            <div>
-              <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4">Quick Links</h3>
-              <ul className="space-y-2 text-sm md:text-base text-gray-400">
+            <div className="col-span-1">
+              <h3 className="text-sm md:text-lg font-semibold mb-2 md:mb-4">Quick Links</h3>
+              <ul className="space-y-1 md:space-y-2 text-xs md:text-base text-gray-400">
                 <li><a href="#" className="hover:text-white transition-colors">Home</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">About</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Features</a></li>
@@ -48,20 +48,20 @@ const Footer = () => {
               </ul>
             </div>
             
-            <div>
-              <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4">Legal</h3>
-              <ul className="space-y-2 text-sm md:text-base text-gray-400">
+            <div className="col-span-1">
+              <h3 className="text-sm md:text-lg font-semibold mb-2 md:mb-4">Legal</h3>
+              <ul className="space-y-1 md:space-y-2 text-xs md:text-base text-gray-400">
                 <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Cookie Policy</a></li>
               </ul>
             </div>
             
-            <div>
-              <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4">Contact</h3>
-              <ul className="space-y-2 text-sm md:text-base text-gray-400">
-                <li className="break-words">support@tutor-ai.com</li>
-                <li>+1 (555) 123-4567</li>
+            <div className="col-span-1">
+              <h3 className="text-sm md:text-lg font-semibold mb-2 md:mb-4">Contact</h3>
+              <ul className="space-y-1 md:space-y-2 text-xs md:text-base text-gray-400">
+                <li className="break-words text-xs md:text-base">support@tutor-ai.com</li>
+                <li className="text-xs md:text-base">+1 (555) 123-4567</li>
               </ul>
             </div>
           </div>
