@@ -6,16 +6,16 @@ const Footer = () => {
   return (
     <div className="bg-blue-800 text-white">
       {/* CTA Section */}
-      <div className="py-16 px-4">
+      <div className="py-12 md:py-16 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 md:mb-4">
             Ready to Transform Your Study Experience?
           </h2>
-          <p className="text-xl mb-8 text-blue-100">
+          <p className="text-base sm:text-lg md:text-xl mb-6 md:mb-8 text-blue-100">
             Join thousands of students who are already studying more effectively with tutor.AI
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button className="bg-white text-blue-800 hover:bg-gray-100 px-8 py-8 text-lg rounded-2xl font-semibold shadow-lg">
+            <Button className="bg-white text-blue-800 hover:bg-gray-100 px-6 md:px-8 py-6 md:py-8 text-base md:text-lg rounded-xl md:rounded-2xl font-semibold shadow-lg w-full sm:w-auto">
               Get Started Free
             </Button>
           </div>
@@ -23,17 +23,17 @@ const Footer = () => {
       </div>
       
       {/* Footer Links */}
-      <div className="bg-gray-900 py-8 px-4">
+      <div className="bg-gray-900 py-6 md:py-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-center mb-4">
-                <div className="bg-blue-600 text-white p-2 rounded-lg mr-3">
-                  <div className="font-bold">AI</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 mb-6 md:mb-8">
+            <div className="sm:col-span-2 md:col-span-1">
+              <div className="flex items-center mb-3 md:mb-4">
+                <div className="bg-blue-600 text-white p-1.5 md:p-2 rounded-lg mr-2 md:mr-3">
+                  <div className="text-sm md:text-base font-bold">AI</div>
                 </div>
-                <span className="text-xl font-bold">tutor.AI</span>
+                <span className="text-lg md:text-xl font-bold">tutor.AI</span>
               </div>
-              <p className="text-gray-400">
+              <p className="text-sm md:text-base text-gray-400">
                 Your No.1 Student's Companion for smarter studying and better results.
               </p>
             </div>
@@ -49,8 +49,8 @@ const Footer = () => {
             </div>
             
             <div>
-              <h3 className="font-semibold mb-4">Legal</h3>
-              <ul className="space-y-2 text-gray-400">
+              <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4">Legal</h3>
+              <ul className="space-y-2 text-sm md:text-base text-gray-400">
                 <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Cookie Policy</a></li>
@@ -58,22 +58,21 @@ const Footer = () => {
             </div>
             
             <div>
-              <h3 className="font-semibold mb-4">Contact</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>support@tutor-ai.com</li>
+              <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4">Contact</h3>
+              <ul className="space-y-2 text-sm md:text-base text-gray-400">
+                <li className="break-words">support@tutor-ai.com</li>
                 <li>+1 (555) 123-4567</li>
               </ul>
             </div>
           </div>
-          
-          <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
-            <p className="text-gray-400 text-sm">
-              © {new Date().getFullYear()} tutor.AI. All rights reserved.
+          <div className="border-t border-gray-800 pt-6 md:pt-8 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+            <p className="text-gray-400 text-xs md:text-sm text-center md:text-left">
+              © 2024 tutor.AI. All rights reserved.
             </p>
-            <div className="flex space-x-4 mt-4 md:mt-0">
-              <span className="text-gray-400 text-sm">Privacy</span>
-              <span className="text-gray-400 text-sm">Terms</span>
-              <span className="text-gray-400 text-sm">Support</span>
+            <div className="flex space-x-4 md:space-x-6">
+              <span className="text-gray-400 text-xs md:text-sm hover:text-white transition-colors cursor-pointer">Privacy</span>
+              <span className="text-gray-400 text-xs md:text-sm hover:text-white transition-colors cursor-pointer">Terms</span>
+              <span className="text-gray-400 text-xs md:text-sm hover:text-white transition-colors cursor-pointer">Support</span>
             </div>
           </div>
         </div>

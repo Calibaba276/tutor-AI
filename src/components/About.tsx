@@ -9,8 +9,8 @@ const About = () => {
       <div className="max-w-6xl mx-auto">
 
         <div className="grid lg:grid-cols-2 gap-8 md:gap-16 items-center">
-          {/* Left side - Image placeholder */}
-          <div className="bg-gray-200 rounded-lg h-64 md:h-96 w-full py-16 md:py-64 flex items-center justify-center order-2 lg:order-1">
+          {/* Left side - Image placeholder moved above heading */}
+          <div className="bg-gray-200 rounded-lg h-64 md:h-96 w-full py-16 md:py-64 flex items-center justify-center order-1 lg:order-1">
             <div className="text-center text-gray-400">
               <Image className="w-12 h-12 md:w-16 md:h-16 mx-auto mb-4" />
               <p className="text-base md:text-lg">Image placeholder</p>
@@ -18,8 +18,8 @@ const About = () => {
           </div>
           
           {/* Right side - Content */}
-          <div className="space-y-4 md:space-y-6 order-1 lg:order-2">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mx-auto">About tutor.AI</h2>
+          <div className="space-y-4 md:space-y-6 order-2 lg:order-2">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900">About tutor.AI</h2>
             <div className="space-y-3 md:space-y-4 text-gray-600 leading-relaxed">
               <p className="text-sm text-justify md:text-base">
                 Tutor.AI started with one goal — to help students study faster and smarter using AI. Whether you're in secondary school or university, this tool was built for you.
