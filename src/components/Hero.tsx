@@ -6,7 +6,7 @@ import { Check, Play, ArrowRight } from 'lucide-react';
 const Hero = () => {
   return (
     <div id='home' className="scroll-mt-16 bg-gradient-to-b from-blue-50 to-white py-12 md:py-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto text-center">
+      <div className="max-w-6xl mx-auto -my-4 text-center">
         {/* Logo */}
         <div className="flex justify-center mb-6 md:mb-8">
           <div className="bg-blue-600 text-white p-3 md:p-4 rounded-xl shadow-lg">
@@ -42,7 +42,7 @@ const Hero = () => {
         </div>
         
         {/* Features Icons - Responsive layout */}
-        <div className="flex flex-col sm:flex-row justify-center gap-4 sm:gap-8 mb-6 md:mb-8 px-4">
+        <div className="flex flex-row sm:flex-row justify-center gap-4 sm:gap-8 mb-6 md:mb-8 px-4">
           <div className="flex items-center justify-center text-gray-700">
             <div className="bg-blue-600 rounded-full p-1 mr-3">
               <Check className="w-3 h-3 text-white" />
