@@ -18,6 +18,10 @@ export default {
 			}
 		},
 		extend: {
+			screens: {
+				'custom': {'min': '320px', 'max': '767px'},
+				'custom-left': {'min': '640px', 'max': '767px'},
+			},
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',

@@ -67,7 +67,7 @@ const Footer = () => {
           </div>
           <div className="border-t border-gray-800 pt-6 md:pt-8 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <p className="text-gray-400 text-xs md:text-sm text-center md:text-left">
-              © 2024 tutor.AI. All rights reserved.
+              © {new Date().getFullYear()} tutor.AI. All rights reserved.
             </p>
             <div className="flex space-x-4 md:space-x-6">
               <span className="text-gray-400 text-xs md:text-sm hover:text-white transition-colors cursor-pointer">Privacy</span>
