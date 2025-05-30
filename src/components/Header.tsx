@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
@@ -65,7 +66,7 @@ const Header = () => {
               FAQ
             </a>
           </nav>
-          
+
           {/* Desktop Auth Buttons */}
           <div className="hidden lg:flex items-center space-x-3">
             <Button 
@@ -128,7 +129,7 @@ const Header = () => {
                 FAQ
               </a>
             </nav>
-            
+
             {/* Mobile Auth Buttons */}
             <div className="flex flex-col space-y-2 mt-4">
               <Button 

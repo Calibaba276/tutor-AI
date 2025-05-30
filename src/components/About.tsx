@@ -19,7 +19,7 @@ const About = () => {
           
           {/* Right side - Content */}
           <div className="space-y-4 md:space-y-6 order-2 lg:order-2">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900">About tutor.AI</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 text-center lg:text-left">About tutor.AI</h2>
             <div className="space-y-3 md:space-y-4 text-gray-600 leading-relaxed">
               <p className="text-sm text-justify md:text-base">
                 Tutor.AI started with one goal — to help students study faster and smarter using AI. Whether you're in secondary school or university, this tool was built for you.
