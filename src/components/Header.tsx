@@ -67,7 +67,7 @@ const Header = () => {
           </nav>
           
           {/* Desktop Auth Buttons */}
-          <div className="hidden sm:flex items-center space-x-3">
+          <div className="hidden lg:flex items-center space-x-3">
             <Button 
               variant="ghost" 
               className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium px-4 lg:px-6 py-2 transition-all duration-200"
@@ -130,7 +130,7 @@ const Header = () => {
             </nav>
             
             {/* Mobile Auth Buttons */}
-            <div className="flex flex-col sm:hidden space-y-2 mt-4">
+            <div className="flex flex-col space-y-2 mt-4">
               <Button 
                 variant="ghost" 
                 className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium w-full justify-center transition-all duration-200"
