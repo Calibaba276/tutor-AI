@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
@@ -66,8 +67,8 @@ const Header = () => {
             </a>
           </nav>
           
-          {/* Desktop Auth Buttons */}
-          <div className="hidden sm:flex items-center space-x-3">
+          {/* Desktop Auth Buttons - Only show on large screens */}
+          <div className="hidden lg:flex items-center space-x-3">
             <Button 
               variant="ghost" 
               className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium px-4 lg:px-6 py-2 transition-all duration-200"
@@ -129,8 +130,8 @@ const Header = () => {
               </a>
             </nav>
             
-            {/* Mobile Auth Buttons */}
-            <div className="flex flex-col sm:hidden space-y-2 mt-4">
+            {/* Mobile Auth Buttons - Now part of mobile menu */}
+            <div className="flex flex-col space-y-2 mt-4">
               <Button 
                 variant="ghost" 
                 className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium w-full justify-center transition-all duration-200"
