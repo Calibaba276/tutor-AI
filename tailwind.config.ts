@@ -21,6 +21,11 @@ export default {
 			screens: {
 				'custom': {'min': '320px', 'max': '767px'},
 				'custom-left': {'min': '640px', 'max': '767px'},
+				'featuress': {'min': '450px', 'max': '640px'}
+			},
+			spacing: {
+				'128': '550px',
+				'256': '650px',
 			},
 			colors: {
 				border: 'hsl(var(--border))',
