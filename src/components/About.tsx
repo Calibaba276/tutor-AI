@@ -9,11 +9,12 @@ const About = () => {
 
         <div className="grid lg:grid-cols-2 gap-8 md:gap-16 items-center">
           {/* Left side - Image placeholder moved above heading */}
-          <div className="bg-gray-200 rounded-lg h-64 md:h-96 w-full py-16 md:py-64 flex items-center justify-center order-1 lg:order-1">
-            <div className="text-center text-gray-400">
-              <Image className="w-12 h-12 md:w-16 md:h-16 mx-auto mb-4" />
-              <p className="text-base md:text-lg">Image placeholder</p>
-            </div>
+          <div className="rounded-lg md: w-full flex items-center justify-center order-1 lg:order-1">
+              <img 
+                src="../src/images/about-us.jpg" 
+                className="h-128 h-256 object-cover rounded-lg" 
+                alt="About Tutor.AI"
+              />
           </div>
           
           {/* Right side - Content */}

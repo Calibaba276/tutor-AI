@@ -9,9 +9,7 @@ const Hero = () => {
       <div className="max-w-6xl mx-auto -my-4 text-center">
         {/* Logo */}
         <div className="flex justify-center mb-6 md:mb-8">
-          <div className="bg-blue-600 text-white p-3 md:p-4 rounded-xl shadow-lg">
-            <div className="text-xl md:text-2xl font-bold">AI</div>
-          </div>
+          <img src="../src/images/tutor-ai-no-name.png" alt="Tutor AI Logo" className="w-48 h-48 -mt-14 -mb-20" />
         </div>
         
         {/* Main heading */}
@@ -42,7 +40,7 @@ const Hero = () => {
         </div>
         
         {/* Features Icons - Responsive layout */}
-        <div className="flex flex-row sm:flex-row justify-center gap-4 sm:gap-8 mb-6 md:mb-8 px-4">
+        <div className="flex flex-col sm:flex-row justify-center gap-4 mb-6  featuress:flex-row md:mb-8 px-4">
           <div className="flex items-center justify-center text-gray-700">
             <div className="bg-blue-600 rounded-full p-1 mr-3">
               <Check className="w-3 h-3 text-white" />
