@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -91,32 +90,30 @@ const Chat = () => {
     }
   ];
 
-  const chatMessages = [
+  const startingMenuItems = [
     {
       id: 1,
-      type: 'user',
-      content: 'Can you explain the concept of limits in calculus?',
-      timestamp: '10:30 AM'
+      title: 'Explain key concepts',
+      icon: '📚',
+      bgColor: 'bg-gradient-to-br from-blue-400 to-blue-600'
     },
     {
       id: 2,
-      type: 'ai',
-      content: 'Based on your Advanced Calculus.pdf, limits are fundamental to calculus. A limit describes the value that a function approaches as the input approaches some value. For example, the limit of f(x) = x² as x approaches 2 is 4.',
-      timestamp: '10:31 AM',
-      references: ['Advanced Calculus.pdf']
+      title: 'Generate practice questions',
+      icon: '✨',
+      bgColor: 'bg-gradient-to-br from-purple-400 to-pink-500'
     },
     {
       id: 3,
-      type: 'user',
-      content: 'Can you show me some practice problems?',
-      timestamp: '10:35 AM'
+      title: 'Summarize my materials',
+      icon: '📝',
+      bgColor: 'bg-gradient-to-br from-green-400 to-green-600'
     },
     {
       id: 4,
-      type: 'ai',
-      content: 'I found several practice problems in your materials. From Practice Problems.pdf, here are some limit exercises you can work on: 1) Find lim(x→3) (x² - 9)/(x - 3), 2) Evaluate lim(x→0) sin(x)/x',
-      timestamp: '10:36 AM',
-      references: ['Practice Problems.pdf']
+      title: 'Create a study plan',
+      icon: '🧠',
+      bgColor: 'bg-gradient-to-br from-orange-400 to-red-500'
     }
   ];
 
@@ -134,46 +131,45 @@ const Chat = () => {
     }
   };
 
+  const handleStartingMenuClick = (item: typeof startingMenuItems[0]) => {
+    setMessage(item.title);
+  };
+
   const renderConversationView = () => (
     <div className="flex-1 flex">
       {/* Chat Messages Area */}
       <div className="flex-1 flex flex-col bg-white">
         <div className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-4xl mx-auto space-y-6">
-            {chatMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-3xl rounded-lg p-4 ${
-                    msg.type === 'user'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-900'
-                  }`}
-                >
-                  <p className="mb-2">{msg.content}</p>
-                  {msg.references && (
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      {msg.references.map((ref, index) => (
-                        <span
-                          key={index}
-                          className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
-                        >
-                          <FileText className="w-3 h-3 mr-1" />
-                          {ref}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex justify-between items-center mt-2">
-                    <span className={`text-xs ${msg.type === 'user' ? 'text-blue-200' : 'text-gray-500'}`}>
-                      {msg.timestamp}
-                    </span>
-                  </div>
-                </div>
+          <div className="max-w-4xl mx-auto">
+            {/* Starting Menu */}
+            <div className="flex flex-col items-center justify-center min-h-[400px] space-y-8">
+              {/* Brain Icon */}
+              <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-3xl flex items-center justify-center shadow-lg">
+                <span className="text-3xl">🧠</span>
               </div>
-            ))}
+              
+              {/* Main Heading */}
+              <div className="text-center space-y-2">
+                <h2 className="text-3xl font-bold text-gray-900">Ready to learn together?</h2>
+                <p className="text-lg text-gray-600">I've analyzed your materials. Ask me anything!</p>
+              </div>
+
+              {/* Menu Items Grid */}
+              <div className="grid grid-cols-2 gap-6 w-full max-w-2xl">
+                {startingMenuItems.map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => handleStartingMenuClick(item)}
+                    className="flex flex-col items-center space-y-3 p-6 bg-white rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-1 border border-gray-100"
+                  >
+                    <div className={`w-16 h-16 ${item.bgColor} rounded-2xl flex items-center justify-center shadow-md`}>
+                      <span className="text-2xl">{item.icon}</span>
+                    </div>
+                    <span className="text-gray-700 font-medium text-center">{item.title}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -374,7 +370,7 @@ const Chat = () => {
                   <Share className="w-4 h-4 mr-2" />
                   Share
                 </Button>
-                <Button className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white">
+                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white">
                   <UserPlus className="w-4 h-4 mr-2" />
                   Sign Up
                 </Button>
@@ -389,29 +385,30 @@ const Chat = () => {
           {activeView === 'conversation' && (
             <div className="bg-white border-t border-gray-200 p-6">
               <div className="max-w-4xl mx-auto">
-                <div className="flex items-center space-x-3">
-                  <Button variant="ghost" size="sm" className="text-gray-500">
+                <div className="flex items-center space-x-3 bg-gray-50 rounded-full p-2 border border-gray-200 shadow-sm">
+                  <Button variant="ghost" size="sm" className="text-gray-500 ml-2">
                     <Paperclip className="w-4 h-4" />
                   </Button>
                   <div className="flex-1 relative">
-                    <Textarea
+                    <input
+                      type="text"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       onKeyPress={handleKeyPress}
                       placeholder="Ask me anything about your materials..."
-                      className="min-h-[50px] resize-none pr-12 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                      className="w-full bg-transparent border-0 outline-none px-2 py-2 text-gray-700 placeholder-gray-500"
                     />
-                    <Button
-                      onClick={handleSendMessage}
-                      disabled={!message.trim()}
-                      className="absolute right-2 top-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:opacity-50"
-                      size="sm"
-                    >
-                      <Send className="w-4 h-4" />
-                    </Button>
                   </div>
                   <Button variant="ghost" size="sm" className="text-gray-500">
                     <Mic className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    onClick={handleSendMessage}
+                    disabled={!message.trim()}
+                    className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 rounded-full w-10 h-10 p-0 mr-1"
+                    size="sm"
+                  >
+                    <Send className="w-4 h-4" />
                   </Button>
                 </div>
                 <p className="text-xs text-gray-500 text-center mt-3">
