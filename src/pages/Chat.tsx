@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -297,11 +298,11 @@ const Chat = () => {
                         <SidebarMenuItem key={conversation.id}>
                           <SidebarMenuButton 
                             isActive={conversation.active}
-                            className="w-full justify-start p-3 rounded-lg"
+                            className="w-full justify-start p-4 rounded-lg mb-3"
                           >
                             <div className="flex flex-col items-start w-full">
                               <span className="font-medium text-sm">{conversation.title}</span>
-                              <span className="text-xs text-gray-500">{conversation.time}</span>
+                              <span className="text-xs text-gray-500 mt-1">{conversation.time}</span>
                             </div>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -344,7 +345,7 @@ const Chat = () => {
           {/* Header */}
           <header className="bg-white border-b border-gray-200 px-6 py-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center justify-center space-x-4 flex-1">
                 <Button 
                   variant={activeView === 'conversation' ? 'default' : 'ghost'} 
                   size="sm" 
@@ -381,9 +382,9 @@ const Chat = () => {
           {/* Main Content */}
           {activeView === 'conversation' ? renderConversationView() : renderDocumentsView()}
 
-          {/* Chat Input - Only show in conversation view */}
+          {/* Chat Input - Only show in conversation view - Now sticky */}
           {activeView === 'conversation' && (
-            <div className="bg-white border-t border-gray-200 p-6">
+            <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 shadow-lg z-10">
               <div className="max-w-4xl mx-auto">
                 <div className="flex items-center space-x-3 bg-gray-50 rounded-full p-2 border border-gray-200 shadow-sm">
                   <Button variant="ghost" size="sm" className="text-gray-500 ml-2">
