@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -21,11 +22,13 @@ const Header = () => {
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center">
-            <img 
-              className="w-24 sm:w-28 h-auto transition-transform hover:scale-105" 
-              src='../src/images/tutor-ai.png' 
-              alt="Tutor AI Logo"
-            />
+            <Link to="/">
+              <img 
+                className="w-24 sm:w-28 h-auto transition-transform hover:scale-105" 
+                src='../src/images/tutor-ai.png' 
+                alt="Tutor AI Logo"
+              />
+            </Link>
           </div>
           
           {/* Desktop Navigation */}
@@ -75,9 +78,11 @@ const Header = () => {
             >
               Sign In
             </Button>
-            <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium px-4 lg:px-6 py-2 shadow-md hover:shadow-lg transition-all duration-200">
-              Get Started
-            </Button>
+            <Link to="/chat">
+              <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium px-4 lg:px-6 py-2 shadow-md hover:shadow-lg transition-all duration-200">
+                Get Started
+              </Button>
+            </Link>
           </div>
 
           {/* Mobile menu button */}
@@ -138,9 +143,11 @@ const Header = () => {
               >
                 Sign In
               </Button>
-              <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium w-full shadow-md hover:shadow-lg transition-all duration-200">
-                Get Started
-              </Button>
+              <Link to="/chat">
+                <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium w-full shadow-md hover:shadow-lg transition-all duration-200">
+                  Get Started
+                </Button>
+              </Link>
             </div>
           </div>
         )}
