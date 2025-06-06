@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -141,9 +140,9 @@ const Chat = () => {
       {/* Chat Messages Area */}
       <div className="flex-1 flex flex-col bg-white">
         <div className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-4xl mx-auto h-full">
             {/* Starting Menu */}
-            <div className="flex flex-col items-center justify-center min-h-[400px] space-y-8">
+            <div className="flex flex-col items-center justify-center h-full space-y-6">
               {/* Brain Icon */}
               <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-3xl flex items-center justify-center shadow-lg">
                 <span className="text-3xl">🧠</span>
@@ -341,9 +340,9 @@ const Chat = () => {
           </SidebarContent>
         </Sidebar>
 
-        <SidebarInset className="flex flex-col">
-          {/* Header */}
-          <header className="bg-white border-b border-gray-200 px-6 py-4">
+        <SidebarInset className="flex flex-col h-screen">
+          {/* Header - Now sticky */}
+          <header className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 z-20">
             <div className="flex items-center justify-between">
               <div className="flex items-center justify-center space-x-4 flex-1">
                 <Button 
@@ -371,7 +370,7 @@ const Chat = () => {
                   <Share className="w-4 h-4 mr-2" />
                   Share
                 </Button>
-                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white">
+                <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white">
                   <UserPlus className="w-4 h-4 mr-2" />
                   Sign Up
                 </Button>
@@ -379,8 +378,10 @@ const Chat = () => {
             </div>
           </header>
 
-          {/* Main Content */}
-          {activeView === 'conversation' ? renderConversationView() : renderDocumentsView()}
+          {/* Main Content - Adjusted height to account for sticky header and footer */}
+          <div className="flex-1 overflow-hidden">
+            {activeView === 'conversation' ? renderConversationView() : renderDocumentsView()}
+          </div>
 
           {/* Chat Input - Only show in conversation view - Now sticky */}
           {activeView === 'conversation' && (
