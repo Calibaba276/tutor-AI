@@ -367,16 +367,16 @@ const Onboarding = ({ isOpen, onClose, onComplete }: OnboardingProps) => {
 
         {step !== totalSteps && (
           <div className="flex justify-between pt-4 border-t">
-            <Button
-              onClick={handleBack}
-              variant="outline"
-              disabled={step === 1}
-              className="flex items-center px-6"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-
+            {step > 1 && (
+              <Button
+                onClick={handleBack}
+                variant="outline"
+                className="flex items-center px-6"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Button>
+            )}
             <Button
               onClick={handleNext}
               disabled={!isStepValid()}

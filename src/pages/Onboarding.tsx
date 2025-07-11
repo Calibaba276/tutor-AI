@@ -69,12 +69,14 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
   const renderStep = () => {
     switch (step) {
       case 1:
-        return <WelcomeStep />;
+        return <WelcomeStep onNext={handleNext} />;
       case 2:
         return (
           <NameStep
             name={formData.name}
             onNameChange={(name) => updateFormData('name', name)}
+            onBack={handleBack}
+            onNext={handleNext}
           />
         );
       case 3:
@@ -82,6 +84,8 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
           <EducationStep
             educationLevel={formData.educationLevel}
             onEducationLevelChange={(level) => updateFormData('educationLevel', level)}
+            onBack={handleBack}
+            onNext={handleNext}
           />
         );
       case 4:
@@ -89,6 +93,8 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
           <ContentTypeStep
             contentType={formData.contentType}
             onContentTypeChange={(type) => updateFormData('contentType', type)}
+            onBack={handleBack}
+            onNext={handleNext}
           />
         );
       case 5:
@@ -96,6 +102,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
           <SubjectStep
             subjectFocus={formData.subjectFocus}
             onSubjectFocusChange={(subject) => updateFormData('subjectFocus', subject)}
+            onBack={handleBack}
             onComplete={handleComplete}
           />
         );
@@ -114,13 +121,6 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
         </div>
       </div>
 
-      <OnboardingNavigation
-        step={step}
-        totalSteps={totalSteps}
-        isStepValid={isStepValid()}
-        onBack={handleBack}
-        onNext={handleNext}
-      />
     </div>
   );
 };
