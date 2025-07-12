@@ -5,8 +5,6 @@ import WelcomeStep from '@/components/onboarding/WelcomeStep';
 import NameStep from '@/components/onboarding/NameStep';
 import EducationStep from '@/components/onboarding/EducationStep';
 import LoadingStep from '@/components/onboarding/LoadingStep';
-import ContentTypeStep from '@/components/onboarding/ContentTypeStep';
-import SubjectStep from '@/components/onboarding/SubjectStep';
 import UploadStep from '@/components/onboarding/UploadStep';
 import LearningGoalsStep from '@/components/onboarding/LearningGoalsStep';
 import ReadyToLearnStep from '@/components/onboarding/ReadyToLearnStep';
@@ -36,7 +34,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     learningGoals: ''
   });
 
-  const totalSteps = 9;
+  const totalSteps = 6; // Welcome, Name, Education, Loading, Upload, Goals, Ready
 
   const handleNext = () => {
     if (step < totalSteps) {
@@ -66,11 +64,9 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
       case 2: return formData.name.trim() !== '';
       case 3: return formData.educationLevel !== '';
       case 4: return true; // Loading step
-      case 5: return formData.contentType !== '';
-      case 6: return formData.subjectFocus.trim() !== '';
-      case 7: return true; // Upload step
-      case 8: return formData.learningGoals.trim() !== '';
-      case 9: return true; // Ready to learn step
+      case 5: return true; // Upload step
+      case 6: return formData.learningGoals.trim() !== '';
+      case 7: return true; // Ready to learn step
       default: return false;
     }
   };
@@ -101,30 +97,12 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
         return <LoadingStep onComplete={handleNext} />;
       case 5:
         return (
-          <ContentTypeStep
-            contentType={formData.contentType}
-            onContentTypeChange={(type) => updateFormData('contentType', type)}
-            onBack={handleBack}
-            onNext={handleNext}
-          />
-        );
-      case 6:
-        return (
-          <SubjectStep
-            subjectFocus={formData.subjectFocus}
-            onSubjectFocusChange={(subject) => updateFormData('subjectFocus', subject)}
-            onBack={handleBack}
-            onComplete={() => handleNext()}
-          />
-        );
-      case 7:
-        return (
           <UploadStep
             onBack={handleBack}
             onNext={handleNext}
           />
         );
-      case 8:
+      case 6:
         return (
           <LearningGoalsStep
             learningGoals={formData.learningGoals}
@@ -133,7 +111,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
             onNext={handleNext}
           />
         );
-      case 9:
+      case 7:
         return (
           <ReadyToLearnStep
             onBack={handleBack}
