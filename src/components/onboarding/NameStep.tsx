@@ -12,7 +12,27 @@ interface NameStepProps {
 }
 
 const NameStep = ({ name, onNameChange, onBack, onNext }: NameStepProps) => {
-  const isNameValid = /^[A-Za-z0-9]{3,}$/.test(name);
+  // Regex: 3-15 chars, letters, numbers, spaces (no leading/trailing/consecutive spaces, no special chars)
+  const nameRegex = /^(?! )[A-Za-z0-9 ]{3,15}(?<! )$/;
+  const specialCharRegex = /[^A-Za-z0-9 ]/;
+  const hasConsecutiveSpaces = /  /;
+  const isNameValid =
+    name.length >= 3 &&
+    name.length <= 15 &&
+    nameRegex.test(name) &&
+    !hasConsecutiveSpaces.test(name);
+  const showSpecialCharError = specialCharRegex.test(name);
+  const showConsecutiveSpaceError = hasConsecutiveSpaces.test(name);
+  const showTrailingSpaceError = name.endsWith(' ');
+  const showLeadingSpaceError = name.startsWith(' ');
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value;
+    // Prevent input longer than 15 chars
+    if (value.length > 15) value = value.slice(0, 15);
+    onNameChange(value);
+  };
+
   return (
     <div className="max-w-md mx-auto space-y-8 relative pb-16">
       <div className="text-center space-y-4">
@@ -30,11 +50,24 @@ const NameStep = ({ name, onNameChange, onBack, onNext }: NameStepProps) => {
         <Input
           id="name"
           value={name}
-          onChange={(e) => onNameChange(e.target.value)}
+          onChange={handleInputChange}
           placeholder="Enter your name"
           className="h-12 text-base"
           autoFocus
+          maxLength={15}
         />
+      {showSpecialCharError && (
+        <p className="text-red-500 text-xs mt-1">Special characters are not allowed.</p>
+      )}
+      {showConsecutiveSpaceError && (
+        <p className="text-red-500 text-xs mt-1">Consecutive spaces are not allowed.</p>
+      )}
+      {showTrailingSpaceError && (
+        <p className="text-red-500 text-xs mt-1">Name cannot end with a space.</p>
+      )}
+      {showLeadingSpaceError && (
+        <p className="text-red-500 text-xs mt-1">Name cannot start with a space.</p>
+      )}
       </div>
 
       <div className="flex flex-row justify-center items-center gap-12 mt-12">
@@ -56,7 +89,7 @@ const NameStep = ({ name, onNameChange, onBack, onNext }: NameStepProps) => {
           className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${isNameValid ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-gray-300 text-gray-400 cursor-not-allowed'}`}
           tabIndex={0}
           aria-label="Next"
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') isNameValid && onNext(); }}
+          onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && isNameValid) onNext(); }}
           disabled={!isNameValid}
         >
           Next

@@ -29,11 +29,18 @@ const EducationStep = ({ educationLevel, onEducationLevelChange, onBack, onNext 
         onValueChange={onEducationLevelChange}
         className="space-y-3"
       >
-        <div className={`flex items-center space-x-4 p-4 border-2 rounded-xl cursor-pointer transition-all ${
-          educationLevel === 'secondary' 
-            ? 'border-primary bg-primary/5' 
-            : 'border-border hover:border-primary/50 hover:bg-primary/5'
-        }`}>
+        <div
+          className={`flex items-center space-x-4 p-4 border-2 rounded-xl cursor-pointer transition-all ${
+            educationLevel === 'secondary' 
+              ? 'border-primary bg-primary/5' 
+              : 'border-border hover:border-primary/50 hover:bg-primary/5'
+          }`}
+          onClick={() => onEducationLevelChange('secondary')}
+          tabIndex={0}
+          aria-label="Secondary School"
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onEducationLevelChange('secondary'); }}
+          role="button"
+        >
           <RadioGroupItem value="secondary" id="secondary" />
           <Label htmlFor="secondary" className="flex-1 cursor-pointer">
             <div className="font-semibold">Secondary School</div>
@@ -41,11 +48,18 @@ const EducationStep = ({ educationLevel, onEducationLevelChange, onBack, onNext 
           </Label>
         </div>
         
-        <div className={`flex items-center space-x-4 p-4 border-2 rounded-xl cursor-pointer transition-all ${
-          educationLevel === 'university' 
-            ? 'border-primary bg-primary/5' 
-            : 'border-border hover:border-primary/50 hover:bg-primary/5'
-        }`}>
+        <div
+          className={`flex items-center space-x-4 p-4 border-2 rounded-xl cursor-pointer transition-all ${
+            educationLevel === 'university' 
+              ? 'border-primary bg-primary/5' 
+              : 'border-border hover:border-primary/50 hover:bg-primary/5'
+          }`}
+          onClick={() => onEducationLevelChange('university')}
+          tabIndex={0}
+          aria-label="University"
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onEducationLevelChange('university'); }}
+          role="button"
+        >
           <RadioGroupItem value="university" id="university" />
           <Label htmlFor="university" className="flex-1 cursor-pointer">
             <div className="font-semibold">University</div>
@@ -53,11 +67,18 @@ const EducationStep = ({ educationLevel, onEducationLevelChange, onBack, onNext 
           </Label>
         </div>
         
-        <div className={`flex items-center space-x-4 p-4 border-2 rounded-xl cursor-pointer transition-all ${
-          educationLevel === 'other' 
-            ? 'border-primary bg-primary/5' 
-            : 'border-border hover:border-primary/50 hover:bg-primary/5'
-        }`}>
+        <div
+          className={`flex items-center space-x-4 p-4 border-2 rounded-xl cursor-pointer transition-all ${
+            educationLevel === 'other' 
+              ? 'border-primary bg-primary/5' 
+              : 'border-border hover:border-primary/50 hover:bg-primary/5'
+          }`}
+          onClick={() => onEducationLevelChange('other')}
+          tabIndex={0}
+          aria-label="Other"
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onEducationLevelChange('other'); }}
+          role="button"
+        >
           <RadioGroupItem value="other" id="other" />
           <Label htmlFor="other" className="flex-1 cursor-pointer">
             <div className="font-semibold">Other</div>

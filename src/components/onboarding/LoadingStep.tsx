@@ -1,16 +1,39 @@
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface LoadingStepProps {
   onComplete: () => void;
 }
 
+// Change this value to control the speed (in milliseconds)
+const PERCENTAGE_ANIMATION_DURATION = 2500; // 2.5 seconds
+
 const LoadingStep = ({ onComplete }: LoadingStepProps) => {
+  const [percentage, setPercentage] = useState(0);
+
+  useEffect(() => {
+    // Animate percentage from 0 to 100
+    let start = 0;
+    const intervalMs = 20; // update every 20ms for smoothness
+    const steps = Math.ceil(PERCENTAGE_ANIMATION_DURATION / intervalMs);
+    const increment = 100 / steps;
+    const interval = setInterval(() => {
+      start += increment;
+      setPercentage(prev => {
+        const next = Math.min(100, Math.round(start));
+        return next;
+      });
+      if (start >= 100) {
+        clearInterval(interval);
+      }
+    }, intervalMs);
+    return () => clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       onComplete();
-    }, 2500); // 2.5 second delay
-
+    }, PERCENTAGE_ANIMATION_DURATION); // use the same duration
     return () => clearTimeout(timer);
   }, [onComplete]);
 
@@ -63,15 +86,7 @@ const LoadingStep = ({ onComplete }: LoadingStepProps) => {
           {/* Percentage text */}
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="text-sm font-bold text-blue-600">
-              <span className="inline-block">
-                <animate
-                  attributeName="textContent"
-                  dur="2.5s"
-                  values="0%;25%;50%;75%;100%"
-                  fill="freeze"
-                />
-                0%
-              </span>
+              {percentage}%
             </span>
           </div>
         </div>
