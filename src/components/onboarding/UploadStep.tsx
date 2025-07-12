@@ -40,23 +40,20 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
             <p className="text-sm text-muted-foreground">Select and upload the files of your choice</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon">
-          <X className="w-4 h-4" />
-        </Button>
       </div>
 
-      <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center space-y-4 hover:border-gray-400 transition-colors">
-        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto">
+      <button className="w-full border-2 border-dashed border-gray-300 rounded-lg p-8 text-center space-y-4 hover:border-gray-200 transition-colors group">
+        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto group-hover:bg-gray-50 transition-colors">
           <Upload className="w-6 h-6 text-gray-600" />
         </div>
         <div className="space-y-2">
           <p className="font-medium text-foreground">Choose a file or drag & drop it here.</p>
           <p className="text-sm text-muted-foreground">JPEG, PNG, PDF, and MP4 formats, up to 50 MB.</p>
         </div>
-        <Button variant="outline" className="mt-4">
+        <Button variant="outline" className="mt-4 group-hover:bg-gray-50 group-hover:border-gray-200 transition-colors">
           Browse File
         </Button>
-      </div>
+      </button>
 
       <div className="space-y-3">
         {uploadedFiles.map((file, index) => (
