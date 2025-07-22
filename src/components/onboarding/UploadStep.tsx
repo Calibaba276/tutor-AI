@@ -1,4 +1,5 @@
-
+import supabase from '@/lib/supaClient';
+import { v4 as uuidv4 } from 'uuid';
 import React, { useState } from 'react';
 import { Upload, X, FileText, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,46 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   const handleRemoveFile = (index: number) => {
     setUploadedFiles(files => files.filter((_, i) => i !== index));
   };
+
+  const [media, setMedia] = useState([]);
+
+  async function uploadimage(e)
+  {
+    let file = e.target.files[0];
+
+    const { data, error } = await supabase.storage
+    .from('uploadedfiles')
+    .upload(uuidv4() + "/" + file.name, file);
+
+    if (data) 
+    {
+      getMedia();
+    }else
+    {
+      console.log(error);
+    }
+  }
+
+  async function getMedia()
+  {
+    const { data, error } = await supabase.storage
+    .from("uploadedfiles")
+    .list("", {
+      limit: 10,
+      offset: 0,
+      sortBy: {
+        column: "name", order: "asc"
+      }
+    })
+
+    if(data)
+    {
+      setMedia(data);
+    }else
+    {
+      console.log(error);
+    }
+  }
 
   return (
     <div className="max-w-lg mx-auto space-y-6">

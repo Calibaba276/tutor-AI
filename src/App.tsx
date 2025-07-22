@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,7 +6,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Chat from "./pages/Chat";
 import OnboardingPage from "./pages/Onboarding";
-import NotFound from "./pages/NotFound";
+import NotFound from "./pages/NotFound"; 
+import { useState } from "react";
 
 const queryClient = new QueryClient();
 
