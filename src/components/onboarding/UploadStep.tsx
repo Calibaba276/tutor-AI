@@ -1,6 +1,6 @@
 import supabase from '@/lib/supaClient';
 import { v4 as uuidv4 } from 'uuid';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Upload, X, FileText, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -34,7 +34,9 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   async function uploadimage(e)
   {
     let file = e.target.files[0];
+
     const location = uuidv4() + "/" + file.name;
+    
     const { data, error } = await supabase.storage
     .from('uploadedfiles')
     .upload(location, file);
@@ -52,7 +54,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   {
     const { data, error } = await supabase.storage
     .from("uploadedfiles")
-    .list("", {
+    .list("my files" + "/", {
       limit: 10,
       offset: 0,
       sortBy: {
@@ -69,11 +71,16 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
     }
   }
 
+  useEffect(() => {
+  getMedia();
+})
+
   return (
     <div className="max-w-lg mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+            
             <Upload className="w-4 h-4 text-gray-600" />
           </div>
           <div>
@@ -97,7 +104,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       </button>
 
       <div className="space-y-3">
-        {uploadedFiles.map((file, index) => (
+        {media.map((file, index) => (
           <div key={index} className="flex items-center gap-3 p-3 border rounded-lg">
             <div className="w-10 h-10 bg-red-100 rounded flex items-center justify-center">
               <FileText className="w-5 h-5 text-red-600" />
