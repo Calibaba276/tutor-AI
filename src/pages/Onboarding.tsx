@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import WelcomeStep from '@/components/onboarding/WelcomeStep';
@@ -33,7 +34,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     learningGoals: ''
   });
 
-  const totalSteps = 7; // Welcome, Name, Education, Loading, Upload, Goals, Ready
+  const totalSteps = 6; // Welcome, Name, Education, Loading, Upload, Goals, Ready
 
   const handleNext = () => {
     if (step < totalSteps) {
