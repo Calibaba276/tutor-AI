@@ -34,10 +34,10 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   async function uploadimage(e)
   {
     let file = e.target.files[0];
-
+    const location = uuidv4() + "/" + file.name;
     const { data, error } = await supabase.storage
     .from('uploadedfiles')
-    .upload(uuidv4() + "/" + file.name, file);
+    .upload(location, file);
 
     if (data) 
     {
