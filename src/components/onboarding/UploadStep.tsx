@@ -16,6 +16,17 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
 
+  // Show error when files exceed limit
+  useEffect(() => {
+    if (uploadedFiles.length > 5) {
+      toast({
+        title: "Maximum files reached",
+        description: "You can upload a maximum of 5 files.",
+        variant: "destructive",
+      });
+    }
+  }, [uploadedFiles.length, toast]);
+
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
@@ -40,6 +51,11 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   };
 
   const handleFileUpload = async (file: File) => {
+    // Check if adding this file would exceed the limit
+    if (uploadedFiles.length >= 5) {
+      return; // Don't upload if limit already reached
+    }
+    
     const fileId = uuidv4();
     const fileName = `${fileId}/${file.name}`;
     
@@ -274,15 +290,24 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       <div className="flex justify-center items-center mt-12">
         <button
           onClick={onNext}
-          disabled={uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5}
+          disabled={
+            (uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5) || 
+            uploadedFiles.length > 5
+          }
           className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-            uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5
+            (uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5) || 
+            uploadedFiles.length > 5
               ? 'bg-gray-400 text-gray-600 cursor-not-allowed' 
               : 'bg-blue-600 hover:bg-blue-700 text-white'
           }`}
           tabIndex={0}
           aria-label="Next"
-          onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && (uploadedFiles.filter(f => f.status === 'completed').length > 0 || uploadedFiles.length >= 5)) onNext(); }}
+          onKeyDown={e => { 
+            if ((e.key === 'Enter' || e.key === ' ') && 
+                !((uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5) || uploadedFiles.length > 5)) {
+              onNext(); 
+            }
+          }}
         >
           Next
         </button>
