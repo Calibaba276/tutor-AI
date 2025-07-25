@@ -47,6 +47,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
     const newFile = {
       id: fileId,
       name: file.name,
+      originalName: file.name, // Store original filename for display
       size: file.size,
       type: file.type,
       status: 'uploading',
@@ -235,7 +236,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
               </div>
               
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate">{file.name}</p>
+                <p className="font-medium text-foreground truncate">{file.originalName || file.name}</p>
                 <div className="flex items-center gap-2 mt-1">
                   <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
                   {file.status === 'uploading' && (
