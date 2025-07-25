@@ -1,8 +1,9 @@
 import supabase from '@/lib/supaClient';
 import { v4 as uuidv4 } from 'uuid';
-import React, { useEffect, useState } from 'react';
-import { Upload, X, FileText, Trash2 } from 'lucide-react';
+import React, { useEffect, useState, useRef } from 'react';
+import { Upload, X, FileText, Trash2, Image } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 interface UploadStepProps {
   onBack: () => void;
@@ -10,70 +11,166 @@ interface UploadStepProps {
 }
 
 const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
-  const [uploadedFiles, setUploadedFiles] = useState([
-    { 
-      name: 'my-cv.pdf', 
-      size: '80 KB of 120 KB', 
-      status: 'uploading', 
-      progress: 65 
-    },
-    { 
-      name: 'google-certificate.pdf', 
-      size: '94 KB of 94 KB', 
-      status: 'completed', 
-      progress: 100 
-    }
-  ]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
+  const [isDragOver, setIsDragOver] = useState(false);
 
-  const handleRemoveFile = (index: number) => {
-    setUploadedFiles(files => files.filter((_, i) => i !== index));
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const [media, setMedia] = useState([]);
+  const getFileIcon = (fileName: string, fileType: string) => {
+    if (fileType.startsWith('image/')) {
+      return <Image className="w-5 h-5 text-blue-600" />;
+    }
+    return <FileText className="w-5 h-5 text-red-600" />;
+  };
 
-  async function uploadimage(e)
-  {
-    let file = e.target.files[0];
+  const getFileTypeLabel = (fileName: string, fileType: string) => {
+    if (fileType.startsWith('image/')) {
+      return 'IMG';
+    }
+    const extension = fileName.split('.').pop()?.toUpperCase();
+    return extension || 'FILE';
+  };
 
-    const location = uuidv4() + "/" + file.name;
+  const handleFileUpload = async (file: File) => {
+    const fileId = uuidv4();
+    const fileName = `${fileId}/${file.name}`;
     
-    const { data, error } = await supabase.storage
-    .from('uploadedfiles')
-    .upload(location, file);
+    // Add file to state with uploading status
+    const newFile = {
+      id: fileId,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      status: 'uploading',
+      progress: 0,
+      path: fileName
+    };
+    
+    setUploadedFiles(prev => [...prev, newFile]);
 
-    if (data) 
-    {
-      getMedia();
-    }else
-    {
-      console.log(error);
-    }
-  }
+    try {
+      // Simulate progress for better UX
+      const progressInterval = setInterval(() => {
+        setUploadedFiles(prev => 
+          prev.map(f => {
+            if (f.id === fileId && f.progress < 90) {
+              return { ...f, progress: f.progress + 10 };
+            }
+            return f;
+          })
+        );
+      }, 100);
 
-  async function getMedia()
-  {
-    const { data, error } = await supabase.storage
-    .from("uploadedfiles")
-    .list("my files" + "/", {
-      limit: 10,
-      offset: 0,
-      sortBy: {
-        column: "name", order: "asc"
+      // Upload file to Supabase
+      const { data, error } = await supabase.storage
+        .from('uploadedfiles')
+        .upload(fileName, file);
+
+      clearInterval(progressInterval);
+
+      if (error) {
+        throw error;
       }
-    })
 
-    if(data)
-    {
-      setMedia(data);
-    }else
-    {
-      console.log(error);
+      // Update file status to completed
+      setUploadedFiles(prev => 
+        prev.map(f => 
+          f.id === fileId 
+            ? { ...f, status: 'completed', progress: 100 }
+            : f
+        )
+      );
+
+      toast({
+        title: "File uploaded successfully",
+        description: `${file.name} has been uploaded.`,
+      });
+
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      
+      // Remove failed upload from state
+      setUploadedFiles(prev => prev.filter(f => f.id !== fileId));
+      
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload file.",
+        variant: "destructive",
+      });
     }
-  }
+  };
 
-  useEffect(() => {
-  getMedia();
-})
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files) {
+      Array.from(files).forEach(handleFileUpload);
+    }
+    // Reset input value
+    event.target.value = '';
+  };
+
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragOver(false);
+    
+    const files = event.dataTransfer.files;
+    if (files) {
+      Array.from(files).forEach(handleFileUpload);
+    }
+  };
+
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (event: React.DragEvent) => {
+    event.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleRemoveFile = async (fileToRemove: any) => {
+    try {
+      // Delete from Supabase storage
+      if (fileToRemove.status === 'completed') {
+        const { error } = await supabase.storage
+          .from('uploadedfiles')
+          .remove([fileToRemove.path]);
+        
+        if (error) {
+          throw error;
+        }
+      }
+
+      // Remove from state
+      setUploadedFiles(prev => prev.filter(f => f.id !== fileToRemove.id));
+      
+      toast({
+        title: "File deleted",
+        description: `${fileToRemove.name} has been deleted.`,
+      });
+
+    } catch (error: any) {
+      console.error('Delete error:', error);
+      toast({
+        title: "Delete failed",
+        description: error.message || "Failed to delete file.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const openFileDialog = () => {
+    fileInputRef.current?.click();
+  };
 
   return (
     <div className="max-w-lg mx-auto space-y-6">
@@ -90,7 +187,26 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
         </div>
       </div>
 
-      <button className="w-full border-2 border-dashed border-gray-300 rounded-lg p-8 text-center space-y-4 hover:border-gray-200 transition-colors group">
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileSelect}
+        className="hidden"
+        multiple
+        accept="image/*,.pdf,.doc,.docx,.txt"
+      />
+
+      <div 
+        className={`w-full border-2 border-dashed rounded-lg p-8 text-center space-y-4 transition-colors cursor-pointer ${
+          isDragOver 
+            ? 'border-blue-400 bg-blue-50' 
+            : 'border-gray-300 hover:border-gray-200'
+        } group`}
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onClick={openFileDialog}
+      >
         <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto group-hover:bg-gray-50 transition-colors">
           <Upload className="w-6 h-6 text-gray-600" />
         </div>
@@ -98,53 +214,61 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
           <p className="font-medium text-foreground">Choose a file or drag & drop it here.</p>
           <p className="text-sm text-muted-foreground">JPEG, PNG, PDF, and MP4 formats, up to 50 MB.</p>
         </div>
-        <Button variant="outline" className="mt-4 group-hover:bg-gray-50 group-hover:border-gray-200 transition-colors">
+        <Button variant="outline" className="mt-4 group-hover:bg-gray-50 group-hover:border-gray-200 transition-colors" onClick={(e) => {e.stopPropagation(); openFileDialog();}}>
           Browse File
         </Button>
-      </button>
-
-      <div className="space-y-3">
-        {media.map((file, index) => (
-          <div key={index} className="flex items-center gap-3 p-3 border rounded-lg">
-            <div className="w-10 h-10 bg-red-100 rounded flex items-center justify-center">
-              <FileText className="w-5 h-5 text-red-600" />
-              <span className="absolute text-xs font-bold text-red-600 mt-4">PDF</span>
-            </div>
-            
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-foreground truncate">{file.name}</p>
-              <div className="flex items-center gap-2 mt-1">
-                <p className="text-sm text-muted-foreground">{file.size}</p>
-                {file.status === 'uploading' && (
-                  <>
-                    <span className="text-sm text-blue-600">Uploading...</span>
-                    <div className="flex-1 bg-gray-200 rounded-full h-1.5 max-w-24">
-                      <div 
-                        className="bg-blue-600 h-1.5 rounded-full transition-all duration-300" 
-                        style={{ width: `${file.progress}%` }}
-                      ></div>
-                    </div>
-                  </>
-                )}
-                {file.status === 'completed' && (
-                  <span className="text-sm text-green-600 flex items-center gap-1">
-                    ✓ Completed
-                  </span>
-                )}
-              </div>
-            </div>
-            
-            <Button 
-              variant="ghost" 
-              size="icon"
-              onClick={() => handleRemoveFile(index)}
-              className="text-gray-400 hover:text-red-500"
-            >
-              {file.status === 'uploading' ? <X className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
-            </Button>
-          </div>
-        ))}
       </div>
+
+      {uploadedFiles.length > 0 && (
+        <div className="space-y-3">
+          {uploadedFiles.map((file, index) => (
+            <div key={file.id} className="flex items-center gap-3 p-3 border rounded-lg">
+              <div className={`w-10 h-10 rounded flex items-center justify-center relative ${
+                file.type?.startsWith('image/') ? 'bg-blue-100' : 'bg-red-100'
+              }`}>
+                {getFileIcon(file.name, file.type || '')}
+                <span className={`absolute text-xs font-bold mt-4 ${
+                  file.type?.startsWith('image/') ? 'text-blue-600' : 'text-red-600'
+                }`}>
+                  {getFileTypeLabel(file.name, file.type || '')}
+                </span>
+              </div>
+              
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-foreground truncate">{file.name}</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
+                  {file.status === 'uploading' && (
+                    <>
+                      <span className="text-sm text-blue-600">Uploading...</span>
+                      <div className="flex-1 bg-gray-200 rounded-full h-1.5 max-w-24">
+                        <div 
+                          className="bg-blue-600 h-1.5 rounded-full transition-all duration-300" 
+                          style={{ width: `${file.progress}%` }}
+                        ></div>
+                      </div>
+                    </>
+                  )}
+                  {file.status === 'completed' && (
+                    <span className="text-sm text-green-600 flex items-center gap-1">
+                      ✓ Completed
+                    </span>
+                  )}
+                </div>
+              </div>
+              
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => handleRemoveFile(file)}
+                className="text-gray-400 hover:text-red-500"
+              >
+                {file.status === 'uploading' ? <X className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="flex justify-center items-center mt-12">
         <button
