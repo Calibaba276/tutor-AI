@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import genAI  from '@/lib/geminiCall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -35,7 +36,21 @@ import {
   MoreHorizontal
 } from 'lucide-react';
 
-const Chat = () => {
+function Chat() {
+
+  const [prompt, setPrompt] = useState('');
+  const [response, setResponse] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleSubmit(e)
+  {
+    e.preventDefault();
+    setLoading(true);
+    setResponse("");
+    setError(null);
+  }
+
   const [message, setMessage] = useState('');
   const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'conversation' | 'documents'>('conversation');
