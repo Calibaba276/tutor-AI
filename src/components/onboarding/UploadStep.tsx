@@ -126,6 +126,10 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   };
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (uploadedFiles.length >= 5) {
+      return; // Don't process if limit reached
+    }
+    
     const files = event.target.files;
     if (files) {
       Array.from(files).forEach(handleFileUpload);
@@ -137,6 +141,10 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   const handleDrop = (event: React.DragEvent) => {
     event.preventDefault();
     setIsDragOver(false);
+    
+    if (uploadedFiles.length >= 5) {
+      return; // Don't process if limit reached
+    }
     
     const files = event.dataTransfer.files;
     if (files) {
@@ -186,6 +194,9 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   };
 
   const openFileDialog = () => {
+    if (uploadedFiles.length >= 5) {
+      return; // Don't open dialog if limit reached
+    }
     fileInputRef.current?.click();
   };
 
