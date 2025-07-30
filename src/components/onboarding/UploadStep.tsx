@@ -15,6 +15,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   const { toast } = useToast();
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [sessionFolderId] = useState(() => uuidv4()); // Generate single folder ID for this session
 
   // Show error when files exceed limit
   useEffect(() => {
@@ -57,7 +58,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
     }
     
     const fileId = uuidv4();
-    const fileName = `${fileId}/${file.name}`;
+    const fileName = `${sessionFolderId}/${file.name}`;
     
     // Add file to state with uploading status
     const newFile = {
