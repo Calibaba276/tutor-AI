@@ -1,4 +1,5 @@
 import supabase from '@/lib/supaClient';
+import genAI from '@/lib/geminiCall'
 import { v4 as uuidv4 } from 'uuid';
 import React, { useEffect, useState, useRef } from 'react';
 import { Upload, X, FileText, Trash2, Image } from 'lucide-react';
@@ -67,7 +68,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       originalName: file.name, // Store original filename for display
       size: file.size,
       type: file.type,
-      status: 'uploading',
+      status: 'uploading', 
       progress: 0,
       path: fileName
     };
@@ -249,8 +250,8 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       </div>
 
       {uploadedFiles.length > 0 && (
-        <div className="space-y-3">
-          {uploadedFiles.map((file, index) => (
+      <div className="space-y-3">
+        {uploadedFiles.map((file, index) => (
             <div key={file.id} className="flex items-center gap-3 p-3 border rounded-lg">
               <div className={`w-10 h-10 rounded flex items-center justify-center relative ${
                 file.type?.startsWith('image/') ? 'bg-blue-100' : 'bg-red-100'
@@ -261,42 +262,42 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
                 }`}>
                   {getFileTypeLabel(file.name, file.type || '')}
                 </span>
-              </div>
-              
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate">{file.originalName || file.name}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
-                  {file.status === 'uploading' && (
-                    <>
-                      <span className="text-sm text-blue-600">Uploading...</span>
-                      <div className="flex-1 bg-gray-200 rounded-full h-1.5 max-w-24">
-                        <div 
-                          className="bg-blue-600 h-1.5 rounded-full transition-all duration-300" 
-                          style={{ width: `${file.progress}%` }}
-                        ></div>
-                      </div>
-                    </>
-                  )}
-                  {file.status === 'completed' && (
-                    <span className="text-sm text-green-600 flex items-center gap-1">
-                      ✓ Completed
-                    </span>
-                  )}
-                </div>
-              </div>
-              
-              <Button 
-                variant="ghost" 
-                size="icon"
-                onClick={() => handleRemoveFile(file)}
-                className="text-gray-400 hover:text-red-500"
-              >
-                {file.status === 'uploading' ? <X className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
-              </Button>
             </div>
-          ))}
-        </div>
+            
+            <div className="flex-1 min-w-0">
+                <p className="font-medium text-foreground truncate">{file.originalName || file.name}</p>
+              <div className="flex items-center gap-2 mt-1">
+                  <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
+                {file.status === 'uploading' && (
+                  <>
+                    <span className="text-sm text-blue-600">Uploading...</span>
+                    <div className="flex-1 bg-gray-200 rounded-full h-1.5 max-w-24">
+                      <div 
+                        className="bg-blue-600 h-1.5 rounded-full transition-all duration-300" 
+                        style={{ width: `${file.progress}%` }}
+                      ></div>
+                    </div>
+                  </>
+                )}
+                {file.status === 'completed' && (
+                  <span className="text-sm text-green-600 flex items-center gap-1">
+                    ✓ Completed
+                  </span>
+                )}
+              </div>
+            </div>
+            
+            <Button 
+              variant="ghost" 
+              size="icon"
+                onClick={() => handleRemoveFile(file)}
+              className="text-gray-400 hover:text-red-500"
+            >
+              {file.status === 'uploading' ? <X className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+            </Button>
+          </div>
+        ))}
+      </div>
       )}
 
       <div className="flex justify-center items-center mt-12">

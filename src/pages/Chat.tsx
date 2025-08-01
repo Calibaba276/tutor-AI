@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
+import genAI from '@/lib/geminiCall';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import ChatSidebar from '@/components/chat/ChatSidebar';
 import ChatHeader from '@/components/chat/ChatHeader';
 import ConversationView from '@/components/chat/ConversationView';
 import DocumentsView from '@/components/chat/DocumentsView';
 import ChatInput from '@/components/chat/ChatInput';
+
+let activeChatSession = null;
 
 function Chat() {
   const [message, setMessage] = useState('');
@@ -28,6 +31,8 @@ function Chat() {
   const handleStartingMenuClick = (item: { title: string }) => {
     setMessage(item.title);
   };
+
+  
 
   return (
     <SidebarProvider>
