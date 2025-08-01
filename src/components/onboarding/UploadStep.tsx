@@ -301,29 +301,35 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       )}
 
       <div className="flex justify-center items-center mt-12">
-        <button
-          onClick={onNext}
-          disabled={
-            (uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5) || 
-            uploadedFiles.length > 5
-          }
-          className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-            (uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5) || 
-            uploadedFiles.length > 5
-              ? 'bg-gray-400 text-gray-600 cursor-not-allowed' 
-              : 'bg-blue-600 hover:bg-blue-700 text-white'
-          }`}
-          tabIndex={0}
-          aria-label="Next"
-          onKeyDown={e => { 
-            if ((e.key === 'Enter' || e.key === ' ') && 
-                !((uploadedFiles.filter(f => f.status === 'completed').length === 0 && uploadedFiles.length < 5) || uploadedFiles.length > 5)) {
-              onNext(); 
-            }
-          }}
-        >
-          Next
-        </button>
+        {(() => {
+          const hasFiles = uploadedFiles.length > 0;
+          const completedFiles = uploadedFiles.filter(f => f.status === 'completed');
+          const allFilesCompleted = hasFiles && completedFiles.length === uploadedFiles.length;
+          const withinLimit = uploadedFiles.length <= 5;
+          
+          const isEnabled = hasFiles && allFilesCompleted && withinLimit;
+          
+          return (
+            <button
+              onClick={onNext}
+              disabled={!isEnabled}
+              className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                isEnabled
+                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                  : 'bg-gray-400 text-gray-600 cursor-not-allowed' 
+              }`}
+              tabIndex={0}
+              aria-label="Next"
+              onKeyDown={e => { 
+                if ((e.key === 'Enter' || e.key === ' ') && isEnabled) {
+                  onNext(); 
+                }
+              }}
+            >
+              Next
+            </button>
+          );
+        })()}
       </div>
     </div>
   );
