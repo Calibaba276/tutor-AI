@@ -302,11 +302,12 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
 
       <div className="flex justify-center items-center mt-12">
         {(() => {
+          // Check if all uploaded files are completely finished uploading
           const hasFiles = uploadedFiles.length > 0;
-          const completedFiles = uploadedFiles.filter(f => f.status === 'completed');
-          const allFilesCompleted = hasFiles && completedFiles.length === uploadedFiles.length;
+          const allFilesCompleted = uploadedFiles.every(file => file.status === 'completed');
           const withinLimit = uploadedFiles.length <= 5;
           
+          // Button is only enabled when there are files AND all are completed AND within limit
           const isEnabled = hasFiles && allFilesCompleted && withinLimit;
           
           return (
