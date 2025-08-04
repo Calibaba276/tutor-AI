@@ -2,15 +2,43 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import supabase from '@/lib/supaClient';
 
 const Header = () => {
+  const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     // Add scroll-smooth behavior to html element
     document.documentElement.style.scrollBehavior = 'smooth';
   }, []);
+
+  const handleGetStarted = async () => {
+    setIsLoading(true);
+    
+    try {
+      // Check if user is already logged in
+      const { data: { user }, error } = await supabase.auth.getUser();
+      
+      if (user && !error) {
+        // User is logged in, redirect directly to chat
+        console.log('User is logged in, redirecting to chat');
+        navigate('/chat');
+      } else {
+        // User is not logged in, redirect to signup
+        console.log('User is not logged in, redirecting to signup');
+        navigate('/signup');
+      }
+    } catch (error) {
+      console.error('Error checking user authentication:', error);
+      // Fallback to signup page
+      navigate('/signup');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -78,11 +106,13 @@ const Header = () => {
             >
               Sign In
             </Button>
-            <Link to="/chat">
-              <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium px-4 lg:px-6 py-2 shadow-md hover:shadow-lg transition-all duration-200">
-                Get Started
-              </Button>
-            </Link>
+            <Button 
+              disabled={isLoading}
+              onClick={handleGetStarted}
+              className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium px-4 lg:px-6 py-2 shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? 'Checking...' : 'Get Started'}
+            </Button>
           </div>
 
           {/* Mobile menu button */}
@@ -143,11 +173,13 @@ const Header = () => {
               >
                 Sign In
               </Button>
-              <Link to="/chat">
-                <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium w-full shadow-md hover:shadow-lg transition-all duration-200">
-                  Get Started
-                </Button>
-              </Link>
+              <Button 
+                disabled={isLoading}
+                onClick={handleGetStarted}
+                className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium w-full shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? 'Checking...' : 'Get Started'}
+              </Button>
             </div>
           </div>
         )}

@@ -1,14 +1,37 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Check, Play, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import supabase from '@/lib/supaClient';
 
 const Hero = () => {
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleStartLearning = () => {
-    navigate('/signup');
+  const handleStartLearning = async () => {
+    setIsLoading(true);
+    
+    try {
+      // Check if user is already logged in
+      const { data: { user }, error } = await supabase.auth.getUser();
+      
+      if (user && !error) {
+        // User is logged in, redirect directly to chat
+        console.log('User is logged in, redirecting to chat');
+        navigate('/chat');
+      } else {
+        // User is not logged in, redirect to signup
+        console.log('User is not logged in, redirecting to signup');
+        navigate('/signup');
+      }
+    } catch (error) {
+      console.error('Error checking user authentication:', error);
+      // Fallback to signup page
+      navigate('/signup');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -38,10 +61,11 @@ const Hero = () => {
         <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center items-center mb-8 md:mb-12 px-4">
           <Button 
             size="lg" 
-            className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:bg-blue-700 text-white px-6 md:px-8 py-3 w-full sm:w-auto"
+            disabled={isLoading}
+            className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:bg-blue-700 text-white px-6 md:px-8 py-3 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={handleStartLearning}
           >
-            Start Learning Smarter
+            {isLoading ? 'Checking...' : 'Start Learning Smarter'}
             <ArrowRight className="ml-2 h-4 w-4 md:h-5 md:w-5" />
           </Button>
           <Button size="lg" variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50 px-6 md:px-8 py-3 w-full sm:w-auto">

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { supabase } from '@/lib/supaClient';
+import supabase from '@/lib/supaClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { toast } from 'sonner';
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -12,38 +13,115 @@ const Signup = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    name: ''
+    confirmPassword: '',
+    first_name: '',
+    last_name: ''
   });
+  const [isLoading, setIsLoading] = useState(false);
+  const [passwordStrength, setPasswordStrength] = useState('');
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   function handleChange(event){
+    const { name, value } = event.target;
     setFormData((prevFormData) => {
       return{
         ...prevFormData,
-        [event.target.name]: event.target.value
+        [name]: value
       }
-    })
+    });
+
+    // Password strength check
+    if (name === 'password') {
+      const strength = getPasswordStrength(value);
+      setPasswordStrength(strength);
+    }
+  }
+
+  const getPasswordStrength = (password: string) => {
+    if (password.length === 0) return '';
+    if (password.length < 6) return 'weak';
+    if (password.length < 10) return 'medium';
+    return 'strong';
   };
 
-  asnyc function handleSubmit(e){
+  async function handleSubmit(e) {
     e.preventDefault();
-    try{
-      const { data, error } = await supabase.signup(
-        {
-          email: formData.email,
-          password: formData.password,
-          options: {
-            data: {
-              first_name: formData.firstName,
-              last_name: formData.lastName,
-            }
+    
+    // Form validation
+    if (!formData.first_name.trim() || !formData.last_name.trim()) {
+      toast.error('Please enter your first and last name');
+      return;
+    }
+    
+    if (!formData.email.trim()) {
+      toast.error('Please enter your email address');
+      return;
+    }
+    
+    if (formData.password.length < 6) {
+      toast.error('Password must be at least 6 characters long');
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
+    setIsLoading(true);
+    
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: formData.email,
+        password: formData.password,
+        options: {
+          data: {
+            first_name: formData.first_name,
+            last_name: formData.last_name
           }
         }
-      )
+      });
+
+      if (error) {
+        console.error('Signup error:', error);
+        toast.error(error.message || 'Signup failed. Please try again.');
+      } else {
+        console.log('Signup successful:', data);
+        toast.success('Account created successfully! Please check your email to verify your account.');
+        navigate('/login');
+      }
+    } catch (error) {
+      console.error('Unexpected error:', error);
+      toast.error('An unexpected error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
-  };
+  }
 
   const handleBackToHome = () => {
     navigate('/');
+  };
+
+  const handleGoogleSignup = async () => {
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/chat`
+        }
+      });
+
+      if (error) {
+        console.error('Google signup error:', error);
+        toast.error('Google signup failed. Please try again.');
+      }
+    } catch (error) {
+      console.error('Unexpected error:', error);
+      toast.error('An unexpected error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -74,11 +152,12 @@ const Signup = () => {
 
         {/* Social Login Buttons */}
         <div className="space-y-3 mb-6">
-          <Button
-            variant="outline"
-            className="w-full h-12 bg-white border border-gray-200 hover:bg-gray-50"
-            onClick={handleSubmit}
-          >
+                     <Button
+             variant="outline"
+             disabled={isLoading}
+             className="w-full h-12 bg-white border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+             onClick={handleGoogleSignup}
+           >
             <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -99,23 +178,40 @@ const Signup = () => {
           </div>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name" className="text-gray-700 font-medium">
-              Full Name
-            </Label>
-            <Input
-              id="name"
-              name="name"
-              type="text"
-              value={formData.name}
-              onChange={handleInputChange}
-              className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-              placeholder="Enter your full name"
-              required
-            />
-          </div>
+                 {/* Form */}
+         <form onSubmit={handleSubmit} className="space-y-4">
+           <div className="grid grid-cols-2 gap-4">
+             <div className="space-y-2">
+               <Label htmlFor="first_name" className="text-gray-700 font-medium">
+                 First Name
+               </Label>
+               <Input
+                 id="first_name"
+                 name="first_name"
+                 type="text"
+                 value={formData.first_name}
+                 onChange={handleChange}
+                 className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                 placeholder="Enter your first name"
+                 required
+               />
+             </div>
+             <div className="space-y-2">
+               <Label htmlFor="last_name" className="text-gray-700 font-medium">
+                 Last Name
+               </Label>
+               <Input
+                 id="last_name"
+                 name="last_name"
+                 type="text"
+                 value={formData.last_name}
+                 onChange={handleChange}
+                 className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                 placeholder="Enter your last name"
+                 required
+               />
+             </div>
+           </div>
 
           <div className="space-y-2">
             <Label htmlFor="email" className="text-gray-700 font-medium">
@@ -127,7 +223,7 @@ const Signup = () => {
                 name="email"
                 type="email"
                 value={formData.email}
-                onChange={handleInputChange}
+                onChange={handleChange}
                 className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500 pl-10"
                 placeholder="Enter your email"
                 required
@@ -150,27 +246,75 @@ const Signup = () => {
                 name="password"
                 type={showPassword ? "text" : "password"}
                 value={formData.password}
-                onChange={handleInputChange}
+                onChange={handleChange}
                 className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500 pr-10"
                 placeholder="••••••••"
                 required
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </button>
-            </div>
-          </div>
+                             <button
+                 type="button"
+                 onClick={() => setShowPassword(!showPassword)}
+                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+               >
+                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+               </button>
+             </div>
+             {passwordStrength && (
+               <div className="flex items-center space-x-2 text-sm">
+                 <span className="text-gray-500">Password strength:</span>
+                 <span className={`font-medium ${
+                   passwordStrength === 'weak' ? 'text-red-500' :
+                   passwordStrength === 'medium' ? 'text-yellow-500' :
+                   'text-green-500'
+                 }`}>
+                   {passwordStrength.charAt(0).toUpperCase() + passwordStrength.slice(1)}
+                 </span>
+               </div>
+             )}
+           </div>
 
-          <Button
-            type="submit"
-            className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
-          >
-            Create Account
-          </Button>
+           <div className="space-y-2">
+             <Label htmlFor="confirmPassword" className="text-gray-700 font-medium">
+               Confirm Password
+             </Label>
+             <div className="relative">
+               <Input
+                 id="confirmPassword"
+                 name="confirmPassword"
+                 type={showConfirmPassword ? "text" : "password"}
+                 value={formData.confirmPassword}
+                 onChange={handleChange}
+                 className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500 pr-10"
+                 placeholder="••••••••"
+                 required
+               />
+               <button
+                 type="button"
+                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+               >
+                 {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+               </button>
+             </div>
+             {formData.confirmPassword && formData.password !== formData.confirmPassword && (
+               <div className="flex items-center space-x-2 text-sm text-red-500">
+                 <span>Passwords do not match</span>
+               </div>
+             )}
+             {formData.confirmPassword && formData.password === formData.confirmPassword && formData.password.length >= 6 && (
+               <div className="flex items-center space-x-2 text-sm text-green-500">
+                 <span>✓ Passwords match</span>
+               </div>
+             )}
+           </div>
+
+                     <Button
+             type="submit"
+             disabled={isLoading}
+             className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+           >
+             {isLoading ? 'Creating Account...' : 'Create Account'}
+           </Button>
         </form>
 
         {/* Switch to Sign In */}
