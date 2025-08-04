@@ -27,7 +27,7 @@ const Signup = () => {
   asnyc function handleSubmit(e){
     e.preventDefault();
     try{
-      const { data, error } from supabase.signup(
+      const { data, error } = await supabase.signup(
         {
           email: formData.email,
           password: formData.password,
