@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { supabase } from '@/lib/supaClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,18 +15,31 @@ const Signup = () => {
     name: ''
   });
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+  function handleChange(event){
+    setFormData((prevFormData) => {
+      return{
+        ...prevFormData,
+        [event.target.name]: event.target.value
+      }
+    })
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  asnyc function handleSubmit(e){
     e.preventDefault();
-    // Navigate to onboarding after form submission
-    navigate('/onboarding');
+    try{
+      const { data, error } from supabase.signup(
+        {
+          email: formData.email,
+          password: formData.password,
+          options: {
+            data: {
+              first_name: formData.firstName,
+              last_name: formData.lastName,
+            }
+          }
+        }
+      )
+    }
   };
 
   const handleBackToHome = () => {
