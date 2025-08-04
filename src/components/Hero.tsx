@@ -17,9 +17,18 @@ const Hero = () => {
       const { data: { user }, error } = await supabase.auth.getUser();
       
       if (user && !error) {
-        // User is logged in, redirect directly to chat
-        console.log('User is logged in, redirecting to chat');
-        navigate('/chat');
+        // Check if user has completed onboarding
+        const hasOnboardingData = user.user_metadata?.onboarding_completed;
+        
+        if (hasOnboardingData) {
+          // User has completed onboarding, redirect to chat
+          console.log('User has completed onboarding, redirecting to chat');
+          navigate('/chat');
+        } else {
+          // User is logged in but hasn't completed onboarding
+          console.log('User is logged in but needs onboarding, redirecting to onboarding');
+          navigate('/onboarding');
+        }
       } else {
         // User is not logged in, redirect to signup
         console.log('User is not logged in, redirecting to signup');
@@ -59,15 +68,15 @@ const Hero = () => {
         
         {/* Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center items-center mb-8 md:mb-12 px-4">
-          <Button 
-            size="lg" 
-            disabled={isLoading}
-            className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:bg-blue-700 text-white px-6 md:px-8 py-3 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
-            onClick={handleStartLearning}
-          >
-            {isLoading ? 'Checking...' : 'Start Learning Smarter'}
-            <ArrowRight className="ml-2 h-4 w-4 md:h-5 md:w-5" />
-          </Button>
+                     <Button 
+             size="lg" 
+             disabled={isLoading}
+             className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:bg-blue-700 text-white px-6 md:px-8 py-3 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+             onClick={handleStartLearning}
+           >
+             Start Learning Smarter
+             <ArrowRight className="ml-2 h-4 w-4 md:h-5 md:w-5" />
+           </Button>
           <Button size="lg" variant="outline" className="border-gray-300 text-gray-700 hover:bg-gray-50 px-6 md:px-8 py-3 w-full sm:w-auto">
             <Play className="mr-2 h-4 w-4 md:h-5 md:w-5" />
             Watch Demo

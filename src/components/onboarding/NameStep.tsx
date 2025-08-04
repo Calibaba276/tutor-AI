@@ -22,10 +22,25 @@ const NameStep = ({ name, onNameChange, onBack, onNext }: NameStepProps) => {
         const { data: { user }, error } = await supabase.auth.getUser();
         
         if (user && !error) {
-          // Check if user has first_name in user_metadata
+          console.log('User data:', user);
+          console.log('User metadata:', user.user_metadata);
+          
+          // Check if user has first_name in user_metadata (from Google OAuth or email registration)
           const firstName = user.user_metadata?.first_name;
-          if (firstName && !name) {
-            onNameChange(firstName);
+          // Also check for Google's given_name which is the standard field for first name
+          const googleFirstName = user.user_metadata?.given_name;
+          
+          console.log('First name from metadata:', firstName);
+          console.log('Google first name:', googleFirstName);
+          
+          // Set the name if we have any name data (from Google OAuth or email registration)
+          if (googleFirstName || firstName) {
+            // Use Google's given_name if available, otherwise fall back to first_name
+            const nameToUse = googleFirstName || firstName;
+            console.log('Setting name from user profile:', nameToUse);
+            onNameChange(nameToUse);
+          } else {
+            console.log('No name found in user metadata');
           }
         }
       } catch (error) {
@@ -36,7 +51,7 @@ const NameStep = ({ name, onNameChange, onBack, onNext }: NameStepProps) => {
     };
 
     fetchUserName();
-  }, [name, onNameChange]);
+  }, [onNameChange]); // Removed 'name' dependency to prevent infinite loop
 
   // Regex: 3-15 chars, letters, numbers, spaces (no leading/trailing/consecutive spaces, no special chars)
   const nameRegex = /^(?! )[A-Za-z0-9 ]{3,15}(?<! )$/;
@@ -75,13 +90,12 @@ const NameStep = ({ name, onNameChange, onBack, onNext }: NameStepProps) => {
         <Label htmlFor="name" className="text-sm font-medium">Your name</Label>
         <Input
           id="name"
-          value={isLoading ? 'Loading...' : name}
+          value={name}
           onChange={handleInputChange}
-          placeholder={isLoading ? 'Loading your name...' : 'Enter your name'}
+          placeholder="Enter your name"
           className="h-12 text-base"
-          autoFocus={!isLoading}
+          autoFocus
           maxLength={15}
-          disabled={isLoading}
         />
       {showSpecialCharError && (
         <p className="text-red-500 text-xs mt-1">Special characters are not allowed.</p>
@@ -113,13 +127,13 @@ const NameStep = ({ name, onNameChange, onBack, onNext }: NameStepProps) => {
         </button>
         <button
           onClick={onNext}
-          className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${isNameValid && !isLoading ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-gray-300 text-gray-400 cursor-not-allowed'}`}
+          className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${isNameValid ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-gray-300 text-gray-400 cursor-not-allowed'}`}
           tabIndex={0}
           aria-label="Next"
-          onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && isNameValid && !isLoading) onNext(); }}
-          disabled={!isNameValid || isLoading}
+          onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && isNameValid) onNext(); }}
+          disabled={!isNameValid}
         >
-          {isLoading ? 'Loading...' : 'Next'}
+          Next
         </button>
       </div>
     </div>

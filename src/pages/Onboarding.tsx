@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import WelcomeStep from '@/components/onboarding/WelcomeStep';
 import NameStep from '@/components/onboarding/NameStep';
@@ -9,6 +9,7 @@ import UploadStep from '@/components/onboarding/UploadStep';
 import LearningGoalsStep from '@/components/onboarding/LearningGoalsStep';
 import ReadyToLearnStep from '@/components/onboarding/ReadyToLearnStep';
 import OnboardingHeader from '@/components/onboarding/OnboardingHeader';
+import supabase from '@/lib/supaClient';
 
 export interface OnboardingData {
   name: string;
@@ -36,6 +37,54 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
 
   const totalSteps = 6; // Welcome, Name, Education, Loading, Upload, Goals, Ready
 
+  // Check if user has already completed onboarding and handle Google OAuth data
+  useEffect(() => {
+    const checkOnboardingStatus = async () => {
+      try {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        
+        if (user && !error) {
+          // Check if user has onboarding data in user_metadata
+          const hasOnboardingData = user.user_metadata?.onboarding_completed;
+          
+          if (hasOnboardingData) {
+            // User has completed onboarding, redirect to chat
+            console.log('User has completed onboarding, redirecting to chat');
+            navigate('/chat');
+          } else {
+            // User hasn't completed onboarding, check if we need to save Google data
+            const isGoogleUser = user.app_metadata?.provider === 'google';
+            
+            if (isGoogleUser && !user.user_metadata?.first_name) {
+              // This is a new Google user, save their Google profile data
+              try {
+                const googleFirstName = user.user_metadata?.given_name;
+                const googleLastName = user.user_metadata?.family_name;
+                
+                if (googleFirstName) {
+                  await supabase.auth.updateUser({
+                    data: {
+                      first_name: googleFirstName,
+                      last_name: googleLastName || '',
+                      google_profile_imported: true
+                    }
+                  });
+                  console.log('Google profile data saved to user metadata');
+                }
+              } catch (updateError) {
+                console.error('Error saving Google profile data:', updateError);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error checking onboarding status:', error);
+      }
+    };
+
+    checkOnboardingStatus();
+  }, [navigate]);
+
   const handleNext = () => {
     if (step < totalSteps) {
       setStep(step + 1);
@@ -48,8 +97,25 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     }
   };
 
-  const handleComplete = (uploadMethod?: string) => {
+  const handleComplete = async (uploadMethod?: string) => {
     const finalData = { ...formData, uploadMethod };
+    
+    try {
+      // Save onboarding completion status to user metadata
+      const { data: { user }, error } = await supabase.auth.getUser();
+      
+      if (user && !error) {
+        await supabase.auth.updateUser({
+          data: {
+            onboarding_completed: true,
+            onboarding_data: finalData
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error saving onboarding data:', error);
+    }
+    
     onComplete(finalData);
     navigate('/chat');
   };

@@ -23,9 +23,18 @@ const Header = () => {
       const { data: { user }, error } = await supabase.auth.getUser();
       
       if (user && !error) {
-        // User is logged in, redirect directly to chat
-        console.log('User is logged in, redirecting to chat');
-        navigate('/chat');
+        // Check if user has completed onboarding
+        const hasOnboardingData = user.user_metadata?.onboarding_completed;
+        
+        if (hasOnboardingData) {
+          // User has completed onboarding, redirect to chat
+          console.log('User has completed onboarding, redirecting to chat');
+          navigate('/chat');
+        } else {
+          // User is logged in but hasn't completed onboarding
+          console.log('User is logged in but needs onboarding, redirecting to onboarding');
+          navigate('/onboarding');
+        }
       } else {
         // User is not logged in, redirect to signup
         console.log('User is not logged in, redirecting to signup');
@@ -102,6 +111,7 @@ const Header = () => {
           <div className="hidden lg:flex items-center space-x-3">
             <Button 
               variant="ghost" 
+              onClick={() => navigate('/login')}
               className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium px-4 lg:px-6 py-2 transition-all duration-200"
             >
               Sign In
@@ -111,7 +121,7 @@ const Header = () => {
               onClick={handleGetStarted}
               className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium px-4 lg:px-6 py-2 shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? 'Checking...' : 'Get Started'}
+              Get Started
             </Button>
           </div>
 
@@ -169,6 +179,7 @@ const Header = () => {
             <div className="flex flex-col space-y-2 mt-4">
               <Button 
                 variant="ghost" 
+                onClick={() => navigate('/login')}
                 className="text-gray-700 hover:text-blue-600 hover:bg-blue-50 font-medium w-full justify-center transition-all duration-200"
               >
                 Sign In
@@ -178,7 +189,7 @@ const Header = () => {
                 onClick={handleGetStarted}
                 className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium w-full shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isLoading ? 'Checking...' : 'Get Started'}
+                Get Started
               </Button>
             </div>
           </div>
