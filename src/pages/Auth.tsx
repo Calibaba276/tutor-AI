@@ -9,6 +9,10 @@ const Auth = () => {
   const navigate = useNavigate();
   const [isSignUp, setIsSignUp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState("");
+
+  const { session }
   const [formData, setFormData] = useState({
     email: '',
     password: '',
