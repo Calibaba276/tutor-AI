@@ -11,15 +11,13 @@ interface ChatInputProps {
   onMessageChange: (message: string) => void;
   onSendMessage: () => void;
   onKeyPress: (e: React.KeyboardEvent) => void;
-  isLoading?: boolean;
 }
 
 const ChatInput: React.FC<ChatInputProps> = ({ 
   message, 
   onMessageChange, 
   onSendMessage, 
-  onKeyPress,
-  isLoading = false
+  onKeyPress 
 }) => {
   return (
     <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 shadow-lg z-10">
@@ -43,7 +41,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           </Button>
           <Button
             onClick={onSendMessage}
-            disabled={!message.trim() || isLoading}
+            disabled={!message.trim()}
             className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 rounded-full w-10 h-10 p-0 mr-1"
             size="sm"
           >
