@@ -16,7 +16,17 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   const { toast } = useToast();
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const sessionFolderId = uuidv4(); // Generate single folder ID for this session
+
+  // Check authentication status
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setIsAuthenticated(!!user);
+    };
+    checkAuth();
+  }, []);
 
   // Show error when files exceed limit
   useEffect(() => {
@@ -53,13 +63,49 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
   };
 
   const handleFileUpload = async (file: File) => {
+    // Check authentication
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication required",
+        description: "Please sign in to upload files.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Check if adding this file would exceed the limit
     if (uploadedFiles.length >= 5) {
       return; // Don't upload if limit already reached
     }
     
     const fileId = uuidv4();
-    const fileName = `${sessionFolderId}/${file.name}`;
+    // Remove sessionFolderId from the path, use only userId/filename
+    const { data: { user } } = await supabase.auth.getUser();
+    const userId = user?.id;
+    const userSpecificPath = userId ? `${userId}/${file.name}` : file.name;
+    
+    // Check if file already exists in storage
+    try {
+      const { data: existingFiles, error: listError } = await supabase.storage
+        .from('uploadedfiles')
+        .list(userId || '', {
+          search: file.name
+        });
+      
+      if (listError) {
+        console.error('Error checking existing files:', listError);
+      } else if (existingFiles && existingFiles.some(f => f.name === file.name)) {
+        // File already exists
+        toast({
+          title: "File already exists",
+          description: `${file.name} is already uploaded. Skipping duplicate.`,
+          variant: "destructive",
+        });
+        return; // Skip upload
+      }
+    } catch (error) {
+      console.error('Error checking for existing file:', error);
+    }
     
     // Add file to state with uploading status
     const newFile = {
@@ -70,7 +116,8 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       type: file.type,
       status: 'uploading', 
       progress: 0,
-      path: fileName
+      path: userSpecificPath,
+      userSpecificPath: userSpecificPath // Set immediately
     };
     
     setUploadedFiles(prev => [...prev, newFile]);
@@ -88,29 +135,48 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
         );
       }, 100);
 
-      // Upload file to Supabase
+      // Upload file to Supabase storage with user-specific path
       const { data, error } = await supabase.storage
         .from('uploadedfiles')
-        .upload(fileName, file);
+        .upload(userSpecificPath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
 
       clearInterval(progressInterval);
 
       if (error) {
+        console.error('Supabase upload error:', error);
         throw error;
       }
 
-      // Update file status to completed
+      // Get the signed URL for the uploaded file (more secure for authenticated users)
+      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+        .from('uploadedfiles')
+        .createSignedUrl(userSpecificPath, 3600); // 1 hour expiry
+
+      if (signedUrlError) {
+        console.error('Error creating signed URL:', signedUrlError);
+      }
+
+      // Update file status to completed with signed URL and user-specific path
       setUploadedFiles(prev => 
         prev.map(f => 
           f.id === fileId 
-            ? { ...f, status: 'completed', progress: 100 }
+            ? { 
+                ...f, 
+                status: 'completed', 
+                progress: 100,
+                signedUrl: signedUrlData?.signedUrl,
+                userSpecificPath: userSpecificPath
+              }
             : f
         )
       );
 
       toast({
         title: "File uploaded successfully",
-        description: `${file.name} has been uploaded.`,
+        description: `${file.name} has been uploaded to your storage.`,
       });
 
     } catch (error: any) {
@@ -121,7 +187,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       
       toast({
         title: "Upload failed",
-        description: error.message || "Failed to upload file.",
+        description: error.message || "Failed to upload file. Please check your storage permissions.",
         variant: "destructive",
       });
     }
@@ -168,11 +234,13 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
     try {
       // Delete from Supabase storage
       if (fileToRemove.status === 'completed') {
+        // Use the userSpecificPath directly
         const { error } = await supabase.storage
           .from('uploadedfiles')
-          .remove([fileToRemove.path]);
+          .remove([fileToRemove.userSpecificPath]);
         
         if (error) {
+          console.error('Supabase delete error:', error);
           throw error;
         }
       }
@@ -182,14 +250,14 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       
       toast({
         title: "File deleted",
-        description: `${fileToRemove.name} has been deleted.`,
+        description: `${fileToRemove.name} has been deleted from storage.`,
       });
 
     } catch (error: any) {
       console.error('Delete error:', error);
       toast({
         title: "Delete failed",
-        description: error.message || "Failed to delete file.",
+        description: error.message || "Failed to delete file from storage.",
         variant: "destructive",
       });
     }
