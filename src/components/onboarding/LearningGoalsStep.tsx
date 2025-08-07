@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import supabase from '@/lib/supaClient'
 import genAI from '@/lib/geminiCall'
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -16,21 +15,11 @@ interface LearningGoalsStepProps {
 // Global variable to store the active chat session
 let activeChatSession: any = null;
 
-export async function startLearningSession(bucketName: string, learningContext: string, firstPrompt: string) {
+export async function startLearningSession(learningContext: string, firstPrompt: string) {
   try {
-    console.log("Fetching files from Supabase...");
-    const { data: files, error: listError } = await supabase.storage
-      .from(bucketName)
-      .list('', { limit: 1000 });
-    if (listError) throw listError;
-
-    // For now, we'll skip file uploads and focus on the chat functionality
-    // File handling in Gemini requires different approach - we'll implement this later
-    console.log(`Found ${files.length} files in bucket. File uploads will be implemented separately.`);
-
     console.log("Initializing AI model with provided context...");
     const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-pro",
+      model: "gemini-1.5-flash",
       systemInstruction: learningContext,
     });
 
@@ -89,7 +78,7 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
     
     setIsLoading(true);
     try {
-      const response = await startLearningSession('your-bucket-name', learningContext, firstPrompt);
+      const response = await startLearningSession(learningContext, firstPrompt);
       setIsSessionActive(true);
       onLearningGoalsChange(learningContext);
     } catch (error) {
