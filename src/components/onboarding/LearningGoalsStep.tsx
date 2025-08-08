@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Target } from 'lucide-react';
-import { text } from 'stream/consumers';
 
 interface LearningGoalsStepProps {
   learningGoals: string;
