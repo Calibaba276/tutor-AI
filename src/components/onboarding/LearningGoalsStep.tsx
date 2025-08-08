@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Target } from 'lucide-react';
+import { text } from 'stream/consumers';
 
 interface LearningGoalsStepProps {
   learningGoals: string;
@@ -20,7 +21,7 @@ export async function startLearningSession(bucketName: string, learningContext: 
   try {
     console.log("Fetching files from Supabase...");
     const { data: files, error: listError } = await supabase.storage
-      .from(bucketName)
+      .from('uploadedfiles')
       .list('', { limit: 1000 });
     if (listError) throw listError;
 
@@ -30,7 +31,7 @@ export async function startLearningSession(bucketName: string, learningContext: 
 
     console.log("Initializing AI model with provided context...");
     const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-pro",
+      model: "gemini-2.5-flash",
       systemInstruction: learningContext,
     });
 
@@ -53,6 +54,7 @@ export async function startLearningSession(bucketName: string, learningContext: 
     const result = await activeChatSession.sendMessage(firstPrompt);
     const response = result.response;
     const text = response.text();
+    console.log(text);
     return text;
   } catch (err: any) {
     console.error("Error during learning session setup:", err.message);
@@ -89,7 +91,7 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
     
     setIsLoading(true);
     try {
-      const response = await startLearningSession('your-bucket-name', learningContext, firstPrompt);
+      const response = await startLearningSession('uploadedfiles', learningContext, firstPrompt);
       setIsSessionActive(true);
       onLearningGoalsChange(learningContext);
     } catch (error) {
@@ -177,6 +179,9 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
         <p className="text-sm text-muted-foreground">
           First question: {firstPrompt}
         </p>
+        {/* <p className="text-sm text-muted-foreground">
+          Response: {firstPrompt}
+        </p> */}
       </div>
 
       <div className="flex justify-center">
