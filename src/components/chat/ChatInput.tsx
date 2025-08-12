@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { 
   Paperclip,
   Mic,
-  Send
+  ArrowUp
 } from 'lucide-react';
 
 interface ChatInputProps {
@@ -20,36 +20,49 @@ const ChatInput: React.FC<ChatInputProps> = ({
   onKeyPress 
 }) => {
   return (
-    <div className="sticky bottom-0 bg-background border-t border-border p-4 z-10">
+    <div className="border-t border-border bg-background p-4">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-end space-x-3 bg-muted/50 rounded-lg p-3 border border-border">
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground p-2 h-9 w-9">
+        <div className="flex items-end gap-3 bg-background border border-border rounded-xl p-3">
+          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground">
             <Paperclip className="w-4 h-4" />
           </Button>
+          
+          <Button variant="ghost" size="sm" className="h-8 px-3 text-muted-foreground hover:text-foreground">
+            <Mic className="w-4 h-4 mr-2" />
+            Voice Message
+          </Button>
+          
+          <Button variant="outline" size="sm" className="h-8 px-3">
+            Browse Prompts
+          </Button>
+          
           <div className="flex-1 relative">
             <input
               type="text"
               value={message}
               onChange={(e) => onMessageChange(e.target.value)}
               onKeyPress={onKeyPress}
-              placeholder="Send a message..."
-              className="w-full bg-transparent border-0 outline-none px-2 py-2 text-foreground placeholder-muted-foreground resize-none"
+              placeholder="Send a message"
+              className="w-full bg-transparent border-0 outline-none px-2 py-1 text-foreground placeholder-muted-foreground"
             />
           </div>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground p-2 h-9 w-9">
-            <Mic className="w-4 h-4" />
-          </Button>
+          
+          <div className="text-xs text-muted-foreground">
+            0 / 3,000
+          </div>
+          
           <Button
             onClick={onSendMessage}
             disabled={!message.trim()}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 rounded-lg h-9 w-9 p-0"
             size="sm"
+            className="h-8 w-8 p-0 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
-            <Send className="w-4 h-4" />
+            <ArrowUp className="w-4 h-4" />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground text-center mt-2">
-          Script may generate inaccurate information about people, places, or facts.
+        
+        <p className="text-xs text-muted-foreground text-center mt-3">
+          Script may generate inaccurate information about people, places, or facts. Model: Script AI v1.3
         </p>
       </div>
     </div>

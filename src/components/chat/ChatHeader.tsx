@@ -1,10 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { 
-  MessageCircle, 
-  FileText,
-  Share
-} from 'lucide-react';
+import { Copy, Share, RotateCcw } from 'lucide-react';
 
 interface ChatHeaderProps {
   activeView: 'conversation' | 'documents';
@@ -13,35 +9,27 @@ interface ChatHeaderProps {
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({ activeView, onViewChange }) => {
   return (
-    <header className="sticky top-0 bg-background border-b border-border px-6 py-3 z-20">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-1">
-          <Button 
-            variant={activeView === 'conversation' ? 'default' : 'ghost'} 
-            size="sm" 
-            className={activeView === 'conversation' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}
-            onClick={() => onViewChange('conversation')}
-          >
-            <MessageCircle className="w-4 h-4 mr-2" />
-            Conversation
-          </Button>
-          <Button 
-            variant={activeView === 'documents' ? 'default' : 'ghost'} 
-            size="sm" 
-            className={activeView === 'documents' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}
-            onClick={() => onViewChange('documents')}
-          >
-            <FileText className="w-4 h-4 mr-2" />
-            Documents
-          </Button>
+    <header className="flex items-center justify-between p-4 border-b border-border bg-background">
+      <div className="flex items-center gap-2">
+        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+          <span className="text-sm">👤</span>
         </div>
-        
-        <div className="flex items-center">
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-            <Share className="w-4 h-4 mr-2" />
-            Share
-          </Button>
-        </div>
+        <span className="font-medium text-sm">Generate 5 attention-grabbing headlines</span>
+        <span className="text-muted-foreground text-sm">for an article about</span>
+        <span className="font-medium text-sm">AI Chat Copywriter</span>
+      </div>
+      
+      <div className="flex items-center gap-1">
+        <Button variant="ghost" size="sm" className="h-8 px-2">
+          <Copy className="w-4 h-4" />
+        </Button>
+        <Button variant="ghost" size="sm" className="h-8 px-2">
+          <Share className="w-4 h-4" />
+        </Button>
+        <Button variant="outline" size="sm" className="h-8 px-3 ml-2">
+          <RotateCcw className="w-3 h-3 mr-1" />
+          Regenerate
+        </Button>
       </div>
     </header>
   );

@@ -40,10 +40,12 @@ function Chat() {
         <ChatSidebar />
         
         <SidebarInset className="flex flex-col h-screen">
-          <ChatHeader 
-            activeView={activeView} 
-            onViewChange={setActiveView} 
-          />
+          {activeView === 'conversation' && (
+            <ChatHeader 
+              activeView={activeView} 
+              onViewChange={setActiveView} 
+            />
+          )}
 
           <div className="flex-1 overflow-hidden bg-background">
             {activeView === 'conversation' ? (
