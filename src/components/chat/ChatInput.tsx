@@ -20,10 +20,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
   onKeyPress 
 }) => {
   return (
-    <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 shadow-lg z-10">
+    <div className="sticky bottom-0 bg-background border-t border-border p-4 z-10">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center space-x-3 bg-gray-50 rounded-full p-2 border border-gray-200 shadow-sm">
-          <Button variant="ghost" size="sm" className="text-gray-500 ml-2">
+        <div className="flex items-end space-x-3 bg-muted/50 rounded-lg p-3 border border-border">
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground p-2 h-9 w-9">
             <Paperclip className="w-4 h-4" />
           </Button>
           <div className="flex-1 relative">
@@ -32,24 +32,24 @@ const ChatInput: React.FC<ChatInputProps> = ({
               value={message}
               onChange={(e) => onMessageChange(e.target.value)}
               onKeyPress={onKeyPress}
-              placeholder="Ask me anything about your materials..."
-              className="w-full bg-transparent border-0 outline-none px-2 py-2 text-gray-700 placeholder-gray-500"
+              placeholder="Send a message..."
+              className="w-full bg-transparent border-0 outline-none px-2 py-2 text-foreground placeholder-muted-foreground resize-none"
             />
           </div>
-          <Button variant="ghost" size="sm" className="text-gray-500">
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground p-2 h-9 w-9">
             <Mic className="w-4 h-4" />
           </Button>
           <Button
             onClick={onSendMessage}
             disabled={!message.trim()}
-            className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 rounded-full w-10 h-10 p-0 mr-1"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 rounded-lg h-9 w-9 p-0"
             size="sm"
           >
             <Send className="w-4 h-4" />
           </Button>
         </div>
-        <p className="text-xs text-gray-500 text-center mt-3">
-          I focus exclusively on your uploaded materials and learning goals.
+        <p className="text-xs text-muted-foreground text-center mt-2">
+          Script may generate inaccurate information about people, places, or facts.
         </p>
       </div>
     </div>

@@ -42,7 +42,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({ onStartingMenuClick
 
   return (
     <div className="flex-1 flex">
-      <div className="flex-1 flex flex-col bg-white">
+      <div className="flex-1 flex flex-col bg-background">
         <div className="flex-1 overflow-y-auto p-6">
           <div className="max-w-4xl mx-auto h-full">
             <StartingMenu items={startingMenuItems} onItemClick={onStartingMenuClick} />

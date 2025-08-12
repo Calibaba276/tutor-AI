@@ -36,7 +36,7 @@ function Chat() {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
+      <div className="min-h-screen flex w-full bg-background">
         <ChatSidebar />
         
         <SidebarInset className="flex flex-col h-screen">
@@ -45,7 +45,7 @@ function Chat() {
             onViewChange={setActiveView} 
           />
 
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 overflow-hidden bg-background">
             {activeView === 'conversation' ? (
               <ConversationView onStartingMenuClick={handleStartingMenuClick} />
             ) : (
