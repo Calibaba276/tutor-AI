@@ -1,128 +1,184 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
   Sidebar, 
   SidebarContent, 
-  SidebarHeader, 
   SidebarGroup, 
   SidebarGroupContent, 
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
-  SidebarMenuButton
+  SidebarMenuButton,
+  SidebarFooter,
+  useSidebar
 } from '@/components/ui/sidebar';
 import { 
-  MessageCircle, 
   Plus, 
+  Search, 
+  Compass, 
+  History, 
   FileText, 
-  Image as ImageIcon, 
-  Video, 
-  Link,
-  BookOpen
+  Folder,
+  HelpCircle,
+  MessageSquare,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
-interface Conversation {
+interface RecentItem {
   id: number;
   title: string;
-  time: string;
-  active?: boolean;
-}
-
-interface Reference {
-  id: number;
-  name: string;
-  type: string;
-  icon: any;
+  type: 'document' | 'chat';
 }
 
 const ChatSidebar: React.FC = () => {
-  const recentConversations: Conversation[] = [
-    { id: 1, title: 'Calculus Fundamentals', time: '2 hours ago', active: true },
-    { id: 2, title: 'Biology Cell Structure', time: 'Yesterday' },
-    { id: 3, title: 'Physics Motion Laws', time: '2 days ago' },
+  const sidebar = useSidebar();
+  const collapsed = !sidebar?.open;
+  
+  const recentItems: RecentItem[] = [
+    { id: 1, title: 'Matrices and Determinants', type: 'document' },
+    { id: 2, title: 'Generative AI Full Course', type: 'chat' },
   ];
 
-  const references: Reference[] = [
-    { id: 1, name: 'Advanced Calculus.pdf', type: 'pdf', icon: FileText },
-    { id: 2, name: 'Formula Sheet.png', type: 'image', icon: ImageIcon },
-    { id: 3, name: 'Lecture 5 - Derivatives', type: 'video', icon: Video },
-    { id: 4, name: 'Khan Academy - Limits', type: 'link', icon: Link },
+  const spaces = [
+    { id: 1, name: 'Calebabs207@Gmail.Com' }
   ];
 
   return (
-    <Sidebar className="border-r border-gray-200">
-      <SidebarHeader className="p-4 border-b border-gray-200">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-            <span className="text-white font-bold text-lg">🧠</span>
+    <Sidebar className="bg-background border-r">
+      <div className="p-4 border-b">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="w-6 h-6 bg-foreground rounded-sm flex items-center justify-center">
+              <span className="text-background font-bold text-xs">🧠</span>
+            </div>
+            {!collapsed && <span className="font-semibold">YouLearn</span>}
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">tutor.AI</h1>
-            <p className="text-sm text-gray-500">Your Learning Companion</p>
-          </div>
+          {!collapsed && (
+            <Button variant="ghost" size="sm">
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+          )}
         </div>
-        <Button className="w-full mt-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800">
-          <Plus className="w-4 h-4 mr-2" />
-          New Chat
-        </Button>
-      </SidebarHeader>
+      </div>
 
-      <SidebarContent className="flex-1 overflow-hidden">
-        <ResizablePanelGroup direction="vertical" className="flex-1">
-          <ResizablePanel defaultSize={60} minSize={30}>
+      <SidebarContent className="flex-1">
+        <div className="p-2 space-y-1">
+          <SidebarMenuButton className="w-full justify-start">
+            <Plus className="w-4 h-4" />
+            {!collapsed && <span>Add content</span>}
+          </SidebarMenuButton>
+          
+          <SidebarMenuButton className="w-full justify-start">
+            <Search className="w-4 h-4" />
+            {!collapsed && <span>Search</span>}
+          </SidebarMenuButton>
+          
+          <SidebarMenuButton className="w-full justify-start">
+            <Compass className="w-4 h-4" />
+            {!collapsed && <span>Explore</span>}
+          </SidebarMenuButton>
+          
+          <SidebarMenuButton className="w-full justify-start">
+            <History className="w-4 h-4" />
+            {!collapsed && <span>History</span>}
+          </SidebarMenuButton>
+        </div>
+
+        {!collapsed && (
+          <>
             <SidebarGroup>
-              <SidebarGroupLabel className="flex items-center px-4 py-2">
-                <MessageCircle className="w-4 h-4 mr-2" />
-                Recent Conversations
+              <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
+                Recents
               </SidebarGroupLabel>
               <SidebarGroupContent className="px-2">
                 <SidebarMenu>
-                  {recentConversations.map((conversation) => (
-                    <SidebarMenuItem key={conversation.id}>
-                      <SidebarMenuButton 
-                        isActive={conversation.active}
-                        className="w-full justify-start p-4 rounded-lg mb-3"
-                      >
-                        <div className="flex flex-col items-start w-full">
-                          <span className="font-medium text-sm">{conversation.title}</span>
-                          <span className="text-xs text-gray-500 mt-1">{conversation.time}</span>
+                  {recentItems.map((item) => (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton className="w-full justify-start">
+                        <div className="w-2 h-2 bg-green-500 rounded-full" />
+                        <span className="text-sm truncate">{item.title}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <div className="px-4 py-2">
+              <SidebarMenuButton className="w-full justify-start">
+                <Folder className="w-4 h-4" />
+                <span>Files</span>
+              </SidebarMenuButton>
+            </div>
+
+            <SidebarGroup>
+              <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
+                Spaces
+              </SidebarGroupLabel>
+              <SidebarGroupContent className="px-2">
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton className="w-full justify-start">
+                      <Plus className="w-4 h-4" />
+                      <span className="text-sm">Create Space</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  {spaces.map((space) => (
+                    <SidebarMenuItem key={space.id}>
+                      <SidebarMenuButton className="w-full justify-start">
+                        <div className="w-4 h-4 bg-muted rounded flex items-center justify-center">
+                          <span className="text-xs">📧</span>
                         </div>
+                        <span className="text-sm truncate">{space.name}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-          </ResizablePanel>
 
-          <ResizableHandle withHandle />
-
-          <ResizablePanel defaultSize={40} minSize={20}>
             <SidebarGroup>
-              <SidebarGroupLabel className="flex items-center justify-between px-4 py-2">
-                <div className="flex items-center">
-                  <BookOpen className="w-4 h-4 mr-2" />
-                  References
-                </div>
-                <span className="text-xs bg-gray-200 px-2 py-1 rounded-full">4</span>
+              <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
+                Help & Tools
               </SidebarGroupLabel>
               <SidebarGroupContent className="px-2">
                 <SidebarMenu>
-                  {references.map((ref) => (
-                    <SidebarMenuItem key={ref.id}>
-                      <SidebarMenuButton className="w-full justify-start p-2 rounded-lg">
-                        <ref.icon className="w-4 h-4 mr-2 text-gray-500" />
-                        <span className="text-sm truncate">{ref.name}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
+                  <SidebarMenuItem>
+                    <SidebarMenuButton className="w-full justify-start">
+                      <HelpCircle className="w-4 h-4" />
+                      <span className="text-sm">Feedback</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton className="w-full justify-start">
+                      <MessageSquare className="w-4 h-4" />
+                      <span className="text-sm">Quick Guide</span>
+                      <div className="ml-auto w-2 h-2 bg-green-500 rounded-full"></div>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-          </ResizablePanel>
-        </ResizablePanelGroup>
+          </>
+        )}
       </SidebarContent>
+
+      <SidebarFooter className="p-4 border-t">
+        <div className="flex items-center space-x-3">
+          <Avatar className="w-8 h-8">
+            <AvatarImage src="/placeholder.svg" />
+            <AvatarFallback>CB</AvatarFallback>
+          </Avatar>
+          {!collapsed && (
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate">Caleb Babatunde</p>
+              <p className="text-xs text-muted-foreground">Free Plan</p>
+            </div>
+          )}
+        </div>
+      </SidebarFooter>
     </Sidebar>
   );
 };

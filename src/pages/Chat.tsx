@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import genAI from '@/lib/geminiCall';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import ChatSidebar from '@/components/chat/ChatSidebar';
 import ChatHeader from '@/components/chat/ChatHeader';
 import ConversationView from '@/components/chat/ConversationView';
@@ -35,11 +35,15 @@ function Chat() {
   
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
+    <SidebarProvider defaultOpen={true}>
+      <div className="min-h-screen flex w-full bg-background">
         <ChatSidebar />
         
-        <SidebarInset className="flex flex-col h-screen">
+        <SidebarInset className="flex flex-col h-screen flex-1">
+          <div className="border-b p-2">
+            <SidebarTrigger />
+          </div>
+          
           <ChatHeader 
             activeView={activeView} 
             onViewChange={setActiveView} 
