@@ -2,51 +2,52 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   MessageCircle, 
+  CreditCard,
+  HelpCircle,
+  Mic,
   FileText,
-  Share,
-  UserPlus
+  BarChart3
 } from 'lucide-react';
 
 interface ChatHeaderProps {
-  activeView: 'conversation' | 'documents';
-  onViewChange: (view: 'conversation' | 'documents') => void;
+  activeTab: string;
+  onTabChange: (tab: string) => void;
 }
 
-const ChatHeader: React.FC<ChatHeaderProps> = ({ activeView, onViewChange }) => {
+const ChatHeader: React.FC<ChatHeaderProps> = ({ activeTab, onTabChange }) => {
+  const tabs = [
+    { id: 'chat', label: 'Chat', icon: MessageCircle },
+    { id: 'flashcards', label: 'Flashcards', icon: CreditCard },
+    { id: 'quizzes', label: 'Quizzes', icon: HelpCircle },
+    { id: 'podcast', label: 'Podcast', icon: Mic, isNew: true },
+    { id: 'summary', label: 'Summary', icon: BarChart3 }
+  ];
+
   return (
-    <header className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 z-20">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center justify-center space-x-4 flex-1">
-          <Button 
-            variant={activeView === 'conversation' ? 'default' : 'ghost'} 
-            size="sm" 
-            className={activeView === 'conversation' ? 'bg-blue-600 text-white' : 'text-gray-600'}
-            onClick={() => onViewChange('conversation')}
-          >
-            <MessageCircle className="w-4 h-4 mr-2" />
-            Conversation
-          </Button>
-          <Button 
-            variant={activeView === 'documents' ? 'default' : 'ghost'} 
-            size="sm" 
-            className={activeView === 'documents' ? 'bg-blue-600 text-white' : 'text-gray-600'}
-            onClick={() => onViewChange('documents')}
-          >
-            <FileText className="w-4 h-4 mr-2" />
-            Documents
-          </Button>
-        </div>
-        
-        <div className="flex items-center space-x-2">
-          <Button variant="ghost" size="sm" className="text-gray-600">
-            <Share className="w-4 h-4 mr-2" />
-            Share
-          </Button>
-          <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white">
-            <UserPlus className="w-4 h-4 mr-2" />
-            Sign Up
-          </Button>
-        </div>
+    <header className="sticky top-0 bg-white border-b border-gray-200 px-6 py-3 z-20">
+      <div className="flex items-center space-x-6">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onTabChange(tab.id)}
+              className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === tab.id 
+                  ? 'bg-green-50 text-green-600' 
+                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+              {tab.isNew && (
+                <span className="bg-green-500 text-white text-xs px-1.5 py-0.5 rounded-md">
+                  New
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
     </header>
   );

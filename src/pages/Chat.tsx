@@ -11,8 +11,7 @@ let activeChatSession = null;
 
 function Chat() {
   const [message, setMessage] = useState('');
-  const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState<'conversation' | 'documents'>('conversation');
+  const [activeTab, setActiveTab] = useState('chat');
 
   const handleSendMessage = () => {
     if (message.trim()) {
@@ -28,8 +27,8 @@ function Chat() {
     }
   };
 
-  const handleStartingMenuClick = (item: { title: string }) => {
-    setMessage(item.title);
+  const handleActionClick = (action: string) => {
+    console.log('Action clicked:', action);
   };
 
   
@@ -45,29 +44,20 @@ function Chat() {
           </div>
           
           <ChatHeader 
-            activeView={activeView} 
-            onViewChange={setActiveView} 
+            activeTab={activeTab} 
+            onTabChange={setActiveTab} 
           />
 
           <div className="flex-1 overflow-hidden">
-            {activeView === 'conversation' ? (
-              <ConversationView onStartingMenuClick={handleStartingMenuClick} />
-            ) : (
-              <DocumentsView 
-                selectedDocument={selectedDocument}
-                onDocumentSelect={setSelectedDocument}
-              />
-            )}
+            <ConversationView onActionClick={handleActionClick} />
           </div>
 
-          {activeView === 'conversation' && (
-            <ChatInput
-              message={message}
-              onMessageChange={setMessage}
-              onSendMessage={handleSendMessage}
-              onKeyPress={handleKeyPress}
-            />
-          )}
+          <ChatInput
+            message={message}
+            onMessageChange={setMessage}
+            onSendMessage={handleSendMessage}
+            onKeyPress={handleKeyPress}
+          />
         </SidebarInset>
       </div>
     </SidebarProvider>

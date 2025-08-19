@@ -1,9 +1,11 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { 
+  ChevronDown,
+  Plus,
   Paperclip,
   Mic,
-  Send
+  MessageSquare
 } from 'lucide-react';
 
 interface ChatInputProps {
@@ -20,37 +22,54 @@ const ChatInput: React.FC<ChatInputProps> = ({
   onKeyPress 
 }) => {
   return (
-    <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6 shadow-lg z-10">
+    <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6">
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center space-x-3 bg-gray-50 rounded-full p-2 border border-gray-200 shadow-sm">
-          <Button variant="ghost" size="sm" className="text-gray-500 ml-2">
-            <Paperclip className="w-4 h-4" />
+        <div className="flex items-center space-x-3 bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
+          {/* Gemini dropdown */}
+          <Button variant="ghost" size="sm" className="text-gray-600 hover:bg-gray-50 px-2">
+            <span className="text-sm">Gemini 2.5 Flash</span>
+            <ChevronDown className="w-4 h-4 ml-1" />
           </Button>
-          <div className="flex-1 relative">
+
+          {/* Add Context button */}
+          <Button variant="ghost" size="sm" className="text-gray-600 hover:bg-gray-50">
+            <Plus className="w-4 h-4 mr-1" />
+            <span className="text-sm">Add Context</span>
+          </Button>
+
+          {/* Input field */}
+          <div className="flex-1">
             <input
               type="text"
               value={message}
               onChange={(e) => onMessageChange(e.target.value)}
               onKeyPress={onKeyPress}
-              placeholder="Ask me anything about your materials..."
-              className="w-full bg-transparent border-0 outline-none px-2 py-2 text-gray-700 placeholder-gray-500"
+              placeholder="Learn anything"
+              className="w-full bg-transparent border-0 outline-none text-gray-900 placeholder-gray-500 text-sm"
             />
           </div>
-          <Button variant="ghost" size="sm" className="text-gray-500">
-            <Mic className="w-4 h-4" />
-          </Button>
-          <Button
-            onClick={onSendMessage}
-            disabled={!message.trim()}
-            className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 rounded-full w-10 h-10 p-0 mr-1"
-            size="sm"
-          >
-            <Send className="w-4 h-4" />
-          </Button>
+
+          {/* Action buttons */}
+          <div className="flex items-center space-x-2">
+            <Button variant="ghost" size="sm" className="text-gray-500 hover:bg-gray-50 p-2">
+              <MessageSquare className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="text-gray-500 hover:bg-gray-50 p-2">
+              <Paperclip className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="text-gray-500 hover:bg-gray-50 p-2">
+              <Mic className="w-4 h-4" />
+            </Button>
+            
+            {/* Voice button */}
+            <Button 
+              className="bg-black text-white hover:bg-gray-800 rounded-full px-4 py-2 text-sm font-medium"
+              size="sm"
+            >
+              Voice
+            </Button>
+          </div>
         </div>
-        <p className="text-xs text-gray-500 text-center mt-3">
-          I focus exclusively on your uploaded materials and learning goals.
-        </p>
       </div>
     </div>
   );
