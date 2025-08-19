@@ -39,35 +39,34 @@ function Chat() {
       <div className="min-h-screen flex w-full bg-background">
         <ChatSidebar />
         
-        <SidebarInset className="flex flex-col h-screen flex-1">
+        <SidebarInset className="flex h-screen flex-1">
           <div className="border-b p-2">
             <SidebarTrigger />
           </div>
           
-          <ChatHeader 
-            activeView={activeView} 
-            onViewChange={setActiveView} 
-          />
-
-          <div className="flex-1 overflow-hidden">
-            {activeView === 'conversation' ? (
-              <ConversationView onStartingMenuClick={handleStartingMenuClick} />
-            ) : (
-              <DocumentsView 
-                selectedDocument={selectedDocument}
-                onDocumentSelect={setSelectedDocument}
-              />
-            )}
+          {/* Files/Document area - Left side */}
+          <div className="flex-1 border-r bg-background">
+            <DocumentsView 
+              selectedDocument={selectedDocument}
+              onDocumentSelect={setSelectedDocument}
+            />
           </div>
 
-          {activeView === 'conversation' && (
+          {/* Chat area - Right side */}
+          <div className="flex-1 flex flex-col">
+            <ChatHeader />
+            
+            <div className="flex-1 overflow-hidden">
+              <ConversationView onStartingMenuClick={handleStartingMenuClick} />
+            </div>
+
             <ChatInput
               message={message}
               onMessageChange={setMessage}
               onSendMessage={handleSendMessage}
               onKeyPress={handleKeyPress}
             />
-          )}
+          </div>
         </SidebarInset>
       </div>
     </SidebarProvider>

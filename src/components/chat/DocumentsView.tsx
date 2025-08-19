@@ -1,19 +1,14 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { 
-  FileText, 
-  MoreHorizontal,
-  Eye,
-  Download
-} from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 
 interface Document {
-  id: number;
+  id: string;
   name: string;
-  size?: string;
-  pages?: string;
-  type: string;
-  external?: boolean;
+  size: string;
+  pages: number;
+  type: 'PDF' | 'Word' | 'Text' | 'Link';
+  external: boolean;
 }
 
 interface DocumentsViewProps {
@@ -23,125 +18,88 @@ interface DocumentsViewProps {
 
 const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocumentSelect }) => {
   const documents: Document[] = [
-    {
-      id: 1,
-      name: 'Advanced Calculus.pdf',
-      size: '2.4 MB',
-      pages: '156 pages',
-      type: 'pdf'
-    },
-    {
-      id: 2,
-      name: 'Formula Sheet.png',
-      size: '1.2 MB',
-      pages: '1 pages',
-      type: 'image'
-    },
-    {
-      id: 3,
-      name: 'Lecture 5 - Derivatives',
-      size: '45.6 MB',
-      pages: '12:34',
-      type: 'video'
-    },
-    {
-      id: 4,
-      name: 'Khan Academy - Limits',
-      external: true,
-      type: 'link'
-    },
-    {
-      id: 5,
-      name: 'Practice Problems.pdf',
-      size: '890 KB',
-      pages: '24 pages',
-      type: 'pdf'
-    }
+    { id: '1', name: 'Matrices and Determinants.pdf', size: '2.5 MB', pages: 45, type: 'PDF', external: false },
+    { id: '2', name: 'Linear Algebra Notes.docx', size: '1.8 MB', pages: 32, type: 'Word', external: false },
+    { id: '3', name: 'Study Guide.txt', size: '120 KB', pages: 8, type: 'Text', external: false },
   ];
 
+  const selectedDoc = documents.find(doc => doc.name === selectedDocument);
+
   return (
-    <div className="flex-1 flex">
-      {/* Documents Panel */}
-      <div className="w-1/2 border-r border-gray-200 bg-white">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Your Materials</h2>
-            <span className="text-sm text-gray-500">5 documents uploaded</span>
-          </div>
-
-          <div className="space-y-3">
-            {documents.map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
-                onClick={() => onDocumentSelect(doc.name)}
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-red-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-gray-900">{doc.name}</h3>
-                    <div className="flex items-center space-x-2 text-sm text-gray-500">
-                      {doc.size && <span>{doc.size}</span>}
-                      {doc.pages && <span>{doc.pages}</span>}
-                      {doc.external && (
-                        <>
-                          <span>External</span>
-                          <span>Web</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm">
-                  <MoreHorizontal className="w-4 h-4" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
+    <div className="flex flex-col h-full bg-background">
+      {/* Header */}
+      <div className="p-4 border-b">
+        <h2 className="font-semibold">Matrices and Determinants</h2>
+        <p className="text-sm text-muted-foreground mt-1">GEC220 • Engineering Mathematics II</p>
       </div>
-
-      {/* Document Preview */}
-      <div className="w-1/2 bg-gray-50 flex flex-col">
-        {selectedDocument ? (
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Advanced Calculus.pdf</h3>
-              <div className="flex items-center space-x-2">
-                <Button variant="ghost" size="sm">
-                  <Eye className="w-4 h-4 mr-2" />
-                  View
-                </Button>
-                <Button variant="ghost" size="sm">
-                  <Download className="w-4 h-4 mr-2" />
-                  Download
-                </Button>
-              </div>
+      
+      {/* Document Content */}
+      <div className="flex-1 overflow-y-auto p-6">
+        {selectedDoc?.name === 'Matrices and Determinants.pdf' ? (
+          <div className="max-w-none">
+            <div className="text-center mb-8">
+              <h1 className="text-2xl font-bold mb-2">GEC220</h1>
+              <h2 className="text-xl mb-1">2023/2024 Academic Session</h2>
+              <h2 className="text-xl mb-1">ENGINEERING MATHEMATICS II</h2>
+              <h2 className="text-xl mb-1">3 UNITS COURSE</h2>
+              <h2 className="text-xl mb-4">MODULE III</h2>
+              <h1 className="text-2xl font-bold mb-4">Matrices and Determinants</h1>
+              <h2 className="text-xl mb-8">BY</h2>
+              <h2 className="text-xl font-bold">ENGR. AKINYEMI A.F.</h2>
             </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
-              <div className="text-gray-400 mb-4">
-                <FileText className="w-16 h-16 mx-auto" />
-              </div>
-              <h4 className="text-lg font-medium text-gray-900 mb-2">Document Preview</h4>
-              <p className="text-gray-600 mb-6">PDF content will be displayed here</p>
-              <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800">
-                Open Full View
-              </Button>
+            
+            <div className="prose max-w-none">
+              <p className="text-justify leading-relaxed">
+                <strong>Matrices and Determinants-</strong> Solution of a system of linear 
+                equations by determinants. Linear dependence and independence, 
+                rank of a matrix. General system of linear equations, existence and 
+                solution properties. Gaussian elimination. Matrix inverse by
+              </p>
             </div>
           </div>
         ) : (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-24 h-24 bg-gray-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <FileText className="w-12 h-12 text-gray-400" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Select a Document</h3>
-              <p className="text-gray-600">Choose a document from the list to preview it here</p>
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center text-muted-foreground">
+              <FileText className="w-16 h-16 mx-auto mb-4 opacity-30" />
+              <h3 className="font-medium mb-2">Select a document to view</h3>
+              <p className="text-sm">Choose from the documents in your space</p>
             </div>
           </div>
         )}
+      </div>
+      
+      {/* Document List */}
+      <div className="border-t p-4">
+        <div className="space-y-2">
+          {documents.map((doc) => (
+            <div
+              key={doc.id}
+              onClick={() => onDocumentSelect(doc.name)}
+              className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                selectedDocument === doc.name
+                  ? 'bg-primary/10 border-primary/20'
+                  : 'bg-muted/50 border-border hover:bg-muted'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-muted rounded flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{doc.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {doc.size} • {doc.pages} pages
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        <Button className="w-full mt-4" variant="outline">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Document
+        </Button>
       </div>
     </div>
   );
