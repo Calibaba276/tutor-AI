@@ -56,22 +56,20 @@ const ChatInput: React.FC<ChatInputProps> = ({
   };
 
   return (
-    <div className="sticky bottom-0 bg-white border-t border-gray-200 p-6">
+    <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4">
       <div className="max-w-4xl mx-auto">
-        {/* Model indicator and selector */}
-        <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs text-gray-500">Using:</span>
-            <span className="text-sm font-medium text-blue-600">
-              Gemini 2.0 Flash
-            </span>
-          </div>
-          
-          {images.length > 0 && (
-            <span className="text-xs text-gray-500">
-              {images.length} image{images.length > 1 ? 's' : ''} attached
-            </span>
-          )}
+        {/* Quick action buttons */}
+        <div className="mb-3 flex items-center gap-2">
+          <Button variant="outline" size="sm" className="text-xs text-gray-600 border-gray-200 hover:bg-gray-50">
+            📎 Attach
+          </Button>
+          <Button variant="outline" size="sm" className="text-xs text-gray-600 border-gray-200 hover:bg-gray-50">
+            📝 New Message
+          </Button>
+          <Button variant="outline" size="sm" className="text-xs text-gray-600 border-gray-200 hover:bg-gray-50">
+            🔊 Browse Prompts
+          </Button>
+          <span className="text-xs text-gray-400 ml-auto">⌘J shortcut</span>
         </div>
 
         {/* Image previews */}
@@ -95,68 +93,57 @@ const ChatInput: React.FC<ChatInputProps> = ({
           </div>
         )}
 
-        <div className="flex items-center space-x-3 bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
-          {/* Model Selector */}
-          {onModelChange && (
-            <ModelSelector 
-              currentModel={currentModel} 
-              onModelChange={onModelChange} 
-            />
-          )}
+        {/* Main input area */}
+        <div className="bg-gray-50 rounded-lg border border-gray-200 p-3">
+          <div className="flex items-start gap-3">
+            {/* Input field */}
+            <div className="flex-1">
+              <input
+                type="text"
+                value={message}
+                onChange={(e) => onMessageChange(e.target.value)}
+                onKeyPress={onKeyPress}
+                placeholder="Summarize this lesson!"
+                className="w-full bg-transparent border-0 outline-none text-gray-900 placeholder-gray-500 text-sm font-medium"
+              />
+              <div className="text-xs text-gray-400 mt-1">
+                Sang may generate inaccurate information about people, places, or facts Model Sang AI v1.0
+              </div>
+            </div>
 
-          {/* Add Context button */}
-          <Button variant="ghost" size="sm" className="text-gray-600 hover:bg-gray-50">
-            <Plus className="w-4 h-4 mr-1" />
-            <span className="text-sm">Add Context</span>
-          </Button>
-
-          {/* Input field */}
-          <div className="flex-1">
-            <input
-              type="text"
-              value={message}
-              onChange={(e) => onMessageChange(e.target.value)}
-              onKeyPress={onKeyPress}
-              placeholder={images.length > 0 ? "Describe what you see or ask about the images..." : "Learn anything"}
-              className="w-full bg-transparent border-0 outline-none text-gray-900 placeholder-gray-500 text-sm"
-            />
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center space-x-2">
-            <Button variant="ghost" size="sm" className="text-gray-500 hover:bg-gray-50 p-2">
-              <MessageSquare className="w-4 h-4" />
-            </Button>
-            
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="text-gray-500 hover:bg-gray-50 p-2"
-              onClick={handlePaperclipClick}
-            >
-              <Paperclip className="w-4 h-4" />
-            </Button>
-            
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="image/*"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
-            
-            <Button variant="ghost" size="sm" className="text-gray-500 hover:bg-gray-50 p-2">
-              <Mic className="w-4 h-4" />
-            </Button>
-            
-            {/* Voice button */}
-            <Button 
-              className="bg-black text-white hover:bg-gray-800 rounded-full px-4 py-2 text-sm font-medium"
-              size="sm"
-            >
-              Voice
-            </Button>
+            {/* Action buttons */}
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-gray-500 hover:bg-gray-100 p-2"
+                onClick={handlePaperclipClick}
+              >
+                <Paperclip className="w-4 h-4" />
+              </Button>
+              
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/*"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              
+              <Button variant="ghost" size="sm" className="text-gray-500 hover:bg-gray-100 p-2">
+                <Mic className="w-4 h-4" />
+              </Button>
+              
+              <Button 
+                onClick={onSendMessage}
+                className="bg-blue-600 text-white hover:bg-blue-700 rounded-lg px-3 py-1.5 text-sm font-medium"
+                size="sm"
+                disabled={!message.trim() && images.length === 0}
+              >
+                Send
+              </Button>
+            </div>
           </div>
         </div>
       </div>
