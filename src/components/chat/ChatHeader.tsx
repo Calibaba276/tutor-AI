@@ -21,22 +21,20 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
   const modelName = getModelDisplayName(inputType === 'text' ? 'TEXT' : 'MULTIMODAL');
 
   return (
-    <div className="border-b bg-white">
+    <div className="border-b border-border bg-background">
       <div className="flex items-center justify-between p-4">
-        <div className="flex items-center space-x-4">
-          <SidebarTrigger className="mr-2" />
-          <Tabs value={activeTab} onValueChange={onTabChange}>
-            <TabsList>
-              <TabsTrigger value="chat">Chat</TabsTrigger>
-              <TabsTrigger value="documents">Documents</TabsTrigger>
-            </TabsList>
-          </Tabs>
+        <div className="flex items-center space-x-6">
+          <span className="text-lg font-semibold text-primary">Chat</span>
+          <span className="text-sm text-muted-foreground">Flashcards</span>
+          <span className="text-sm text-muted-foreground">Quizzes</span>
+          <span className="text-sm text-muted-foreground">Podcast</span>
+          <span className="text-sm text-muted-foreground">Summary</span>
         </div>
         
         {/* Model indicator */}
-        <div className="flex items-center space-x-2 text-sm text-gray-600">
+        <div className="flex items-center space-x-2 text-sm text-muted-foreground">
           <span>Using:</span>
-          <span className="font-medium text-blue-600">Gemini 2.0 Flash</span>
+          <span className="font-medium text-primary">Gemini 2.0 Flash</span>
         </div>
       </div>
     </div>

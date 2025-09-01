@@ -77,37 +77,50 @@ function Chat() {
     setCurrentModel(model);
   };
 
+  const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
+
   return (
     <SidebarProvider defaultOpen={true}>
       <div className="min-h-screen flex w-full bg-background">
         <ChatSidebar />
         
-        <SidebarInset className="flex flex-col h-screen flex-1">
-          <ChatHeader 
-            activeTab={activeTab} 
-            onTabChange={setActiveTab}
-            currentMessage={message}
-            hasImages={images.length > 0}
-          />
-
-          <div className="flex-1 overflow-hidden">
-            <ConversationView 
-              onActionClick={handleActionClick}
-              chatHistory={chatHistory}
-              isLoading={isLoading}
+        <SidebarInset className="flex h-screen flex-1">
+          {/* Document Viewer Section */}
+          <div className="w-1/2 border-r border-border">
+            <DocumentsView 
+              selectedDocument={selectedDocument}
+              onDocumentSelect={setSelectedDocument}
             />
           </div>
 
-          <ChatInput
-            message={message}
-            onMessageChange={setMessage}
-            onSendMessage={handleSendMessage}
-            onKeyPress={handleKeyPress}
-            onImagesChange={handleImagesChange}
-            images={images}
-            currentModel={currentModel}
-            onModelChange={handleModelChange}
-          />
+          {/* Chat Section */}
+          <div className="w-1/2 flex flex-col">
+            <ChatHeader 
+              activeTab={activeTab} 
+              onTabChange={setActiveTab}
+              currentMessage={message}
+              hasImages={images.length > 0}
+            />
+
+            <div className="flex-1 overflow-hidden">
+              <ConversationView 
+                onActionClick={handleActionClick}
+                chatHistory={chatHistory}
+                isLoading={isLoading}
+              />
+            </div>
+
+            <ChatInput
+              message={message}
+              onMessageChange={setMessage}
+              onSendMessage={handleSendMessage}
+              onKeyPress={handleKeyPress}
+              onImagesChange={handleImagesChange}
+              images={images}
+              currentModel={currentModel}
+              onModelChange={handleModelChange}
+            />
+          </div>
         </SidebarInset>
       </div>
     </SidebarProvider>
