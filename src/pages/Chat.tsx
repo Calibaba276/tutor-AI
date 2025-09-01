@@ -6,7 +6,6 @@ import ConversationView from '@/components/chat/ConversationView';
 import DocumentsView from '@/components/chat/DocumentsView';
 import ChatInput from '@/components/chat/ChatInput';
 import { AIService, ChatMessage } from '@/lib/aiService';
-import { GEMINI_MODELS } from '@/lib/geminiCall';
 
 let activeChatSession = null;
 
@@ -16,7 +15,7 @@ function Chat() {
   const [activeTab, setActiveTab] = useState('chat');
   const [isLoading, setIsLoading] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
-  const [currentModel, setCurrentModel] = useState<keyof typeof GEMINI_MODELS>('TEXT');
+
 
   const handleSendMessage = async () => {
     if (message.trim() || images.length > 0) {
@@ -33,8 +32,8 @@ function Chat() {
         
         setChatHistory(prev => [...prev, userMessage]);
         
-        // Process with AI using the selected model
-        const aiResponse = await AIService.processMessage(message, images, currentModel);
+        // Process with AI using the default model
+        const aiResponse = await AIService.processMessage(message, images, 'TEXT');
         
         // Add AI response to chat
         const assistantMessage: ChatMessage = {
@@ -73,9 +72,7 @@ function Chat() {
     setImages(newImages);
   };
 
-  const handleModelChange = (model: keyof typeof GEMINI_MODELS) => {
-    setCurrentModel(model);
-  };
+
 
   return (
     <SidebarProvider defaultOpen={true}>
@@ -105,8 +102,7 @@ function Chat() {
             onKeyPress={handleKeyPress}
             onImagesChange={handleImagesChange}
             images={images}
-            currentModel={currentModel}
-            onModelChange={handleModelChange}
+            currentModel="Script AI v1.3"
           />
         </SidebarInset>
       </div>
