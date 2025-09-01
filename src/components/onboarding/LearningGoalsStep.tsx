@@ -149,6 +149,17 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
             </svg>
             <span className="tracking-wide">Back</span>
           </button>
+          
+          <button
+            onClick={() => window.location.href = '/chat'}
+            className="h-10 w-32 py-2 rounded-md bg-gray-600 hover:bg-gray-700 text-white font-semibold text-base shadow transition-all focus:outline-none focus:ring-2 focus:ring-gray-500"
+            tabIndex={0}
+            aria-label="Skip to Chat"
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') window.location.href = '/chat'; }}
+          >
+            Skip to Chat
+          </button>
+          
           <button
             onClick={handleStartSession}
             disabled={!learningContext.trim() || !firstPrompt.trim() || isLoading}

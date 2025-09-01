@@ -368,7 +368,22 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
       </div>
       )}
 
-      <div className="flex justify-center items-center mt-12">
+      {/* Ready to Chat Section */}
+      {uploadedFiles.length > 0 && uploadedFiles.every(file => file.status === 'completed') && (
+        <div className="mt-8 p-6 bg-green-50 border border-green-200 rounded-lg text-center">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-green-900 mb-2">Ready to Chat!</h3>
+          <p className="text-green-700 mb-4">
+            Your files have been uploaded successfully. You can now start chatting with your AI tutor about these materials!
+          </p>
+        </div>
+      )}
+
+      <div className="flex justify-center items-center mt-12 space-x-4">
         {(() => {
           // Check if all uploaded files are completely finished uploading
           const hasFiles = uploadedFiles.length > 0;
@@ -379,24 +394,42 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
           const isEnabled = hasFiles && allFilesCompleted && withinLimit;
           
           return (
-            <button
-              onClick={onNext}
-              disabled={!isEnabled}
-              className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                isEnabled
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-gray-400 text-gray-600 cursor-not-allowed' 
-              }`}
-              tabIndex={0}
-              aria-label="Next"
-              onKeyDown={e => { 
-                if ((e.key === 'Enter' || e.key === ' ') && isEnabled) {
-                  onNext(); 
-                }
-              }}
-            >
-              Next
-            </button>
+            <>
+              <button
+                onClick={onNext}
+                disabled={!isEnabled}
+                className={`h-12 w-32 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  isEnabled
+                    ? 'bg-gray-600 hover:bg-gray-700 text-white'
+                    : 'bg-gray-400 text-gray-600 cursor-not-allowed' 
+                }`}
+                tabIndex={0}
+                aria-label="Continue Onboarding"
+                onKeyDown={e => { 
+                  if ((e.key === 'Enter' || e.key === ' ') && isEnabled) {
+                    onNext(); 
+                  }
+                }}
+              >
+                Continue
+              </button>
+              
+              {isEnabled && (
+                <button
+                  onClick={() => window.location.href = '/chat'}
+                  className="h-12 w-40 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 bg-blue-600 hover:bg-blue-700 text-white"
+                  tabIndex={0}
+                  aria-label="Start Chat"
+                  onKeyDown={e => { 
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      window.location.href = '/chat';
+                    }
+                  }}
+                >
+                  Start Chat
+                </button>
+              )}
+            </>
           );
         })()}
       </div>

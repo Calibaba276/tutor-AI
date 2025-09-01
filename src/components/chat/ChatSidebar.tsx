@@ -21,9 +21,7 @@ import {
   FileText, 
   Folder,
   HelpCircle,
-  MessageSquare,
-  ChevronLeft,
-  ChevronRight
+  MessageSquare
 } from 'lucide-react';
 
 interface RecentItem {
@@ -55,11 +53,7 @@ const ChatSidebar: React.FC = () => {
             </div>
             {!collapsed && <span className="font-semibold">YouLearn</span>}
           </div>
-          {!collapsed && (
-            <Button variant="ghost" size="sm">
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-          )}
+
         </div>
       </div>
 
