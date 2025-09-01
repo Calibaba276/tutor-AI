@@ -1,15 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { 
-  ChevronDown,
-  Plus,
-  Paperclip,
-  Mic,
-  MessageSquare,
-  X
-} from 'lucide-react';
-import { detectInputType, getModelDisplayName } from '@/lib/geminiCall';
-import ModelSelector from './ModelSelector';
+import { Paperclip, Send, X } from 'lucide-react';
 
 interface ChatInputProps {
   message: string;
@@ -28,12 +19,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
   onSendMessage, 
   onKeyPress,
   onImagesChange,
-  images = [],
-  currentModel = 'TEXT',
-  onModelChange
+  images = []
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const inputType = detectInputType(message, images.length > 0);
   
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
@@ -56,20 +44,37 @@ const ChatInput: React.FC<ChatInputProps> = ({
   };
 
   return (
-    <div className="sticky bottom-0 bg-white border-t border-gray-200 p-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Quick action buttons */}
-        <div className="mb-3 flex items-center gap-2">
-          <Button variant="outline" size="sm" className="text-xs text-gray-600 border-gray-200 hover:bg-gray-50">
-            📎 Attach
-          </Button>
-          <Button variant="outline" size="sm" className="text-xs text-gray-600 border-gray-200 hover:bg-gray-50">
-            📝 New Message
-          </Button>
-          <Button variant="outline" size="sm" className="text-xs text-gray-600 border-gray-200 hover:bg-gray-50">
-            🔊 Browse Prompts
-          </Button>
-          <span className="text-xs text-gray-400 ml-auto">⌘J shortcut</span>
+    <div className="border-t border-gray-200 bg-white p-4">
+      <div className="mx-auto max-w-3xl">
+        {/* Action buttons row */}
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-7 border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              onClick={handlePaperclipClick}
+            >
+              📎 Attach
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-7 border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            >
+              📝 New Message
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-7 border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            >
+              🔊 Browse Prompts
+            </Button>
+          </div>
+          <div className="text-xs text-gray-400">
+            ⌘J ♪
+          </div>
         </div>
 
         {/* Image previews */}
@@ -80,23 +85,22 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 <img
                   src={URL.createObjectURL(image)}
                   alt={`Uploaded image ${index + 1}`}
-                  className="w-16 h-16 object-cover rounded-lg border"
+                  className="h-16 w-16 rounded-lg border object-cover"
                 />
                 <button
                   onClick={() => handleRemoveImage(index)}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600"
+                  className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs text-white hover:bg-red-600"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="h-3 w-3" />
                 </button>
               </div>
             ))}
           </div>
         )}
 
-        {/* Main input area */}
-        <div className="bg-gray-50 rounded-lg border border-gray-200 p-3">
-          <div className="flex items-start gap-3">
-            {/* Input field */}
+        {/* Input container */}
+        <div className="relative rounded-lg border border-gray-200 bg-gray-50">
+          <div className="flex items-center gap-3 p-3">
             <div className="flex-1">
               <input
                 type="text"
@@ -104,48 +108,30 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 onChange={(e) => onMessageChange(e.target.value)}
                 onKeyPress={onKeyPress}
                 placeholder="Summarize this lesson!"
-                className="w-full bg-transparent border-0 outline-none text-gray-900 placeholder-gray-500 text-sm font-medium"
+                className="w-full border-0 bg-transparent text-sm outline-none placeholder:text-gray-500"
               />
-              <div className="text-xs text-gray-400 mt-1">
-                Sang may generate inaccurate information about people, places, or facts Model Sang AI v1.0
-              </div>
             </div>
-
-            {/* Action buttons */}
-            <div className="flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="text-gray-500 hover:bg-gray-100 p-2"
-                onClick={handlePaperclipClick}
-              >
-                <Paperclip className="w-4 h-4" />
-              </Button>
-              
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/*"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              
-              <Button variant="ghost" size="sm" className="text-gray-500 hover:bg-gray-100 p-2">
-                <Mic className="w-4 h-4" />
-              </Button>
-              
-              <Button 
-                onClick={onSendMessage}
-                className="bg-blue-600 text-white hover:bg-blue-700 rounded-lg px-3 py-1.5 text-sm font-medium"
-                size="sm"
-                disabled={!message.trim() && images.length === 0}
-              >
-                Send
-              </Button>
-            </div>
+            <Button
+              onClick={onSendMessage}
+              disabled={!message.trim() && images.length === 0}
+              className="h-8 rounded-md bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              <Send className="h-3 w-3" />
+            </Button>
+          </div>
+          <div className="px-3 pb-2 text-xs text-gray-400">
+            Sang may generate inaccurate information about people, places, or facts Model Sang AI v1.0
           </div>
         </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept="image/*"
+          onChange={handleFileUpload}
+          className="hidden"
+        />
       </div>
     </div>
   );
