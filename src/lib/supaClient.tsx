@@ -8,8 +8,8 @@ const supabase = createClient(
     SUPABASE_KEY,
     {
         auth: {
-          persistSession: true,      // stores session in localStorage
-          autoRefreshToken: true,    // refreshes access token automatically
+          persistSession: true,
+          autoRefreshToken: true,
         },
     }
 );

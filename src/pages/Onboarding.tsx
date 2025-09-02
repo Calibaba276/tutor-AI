@@ -43,6 +43,12 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
       try {
         const { data: { user }, error } = await supabase.auth.getUser();
         
+        if (!user || error) {
+          console.log('User not logged in, redirecting to login');
+          navigate('/login');
+          return; // Stop further execution
+        }
+        
         if (user && !error) {
           // Check if user has onboarding data in user_metadata
           const hasOnboardingData = user.user_metadata?.onboarding_completed;

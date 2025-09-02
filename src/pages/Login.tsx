@@ -1,18 +1,98 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import supabase from '@/lib/supaClient';
+import { onAuthStateChange, createSafeAuthEventHandler } from '@/utils/supabaseEvents';
 
 const Login = () => {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
     rememberMe: false
   });
+
+  // Check for existing session and handle JWT expiration
+  useEffect(() => {
+    const checkSession = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error('Session check error:', error);
+          // Clear any invalid session data
+          await supabase.auth.signOut();
+          return;
+        }
+
+        if (session) {
+          // Check if token is expired or about to expire (within 5 minutes)
+          const expiresAt = session.expires_at;
+          const now = Math.floor(Date.now() / 1000);
+          const fiveMinutes = 5 * 60;
+
+          if (expiresAt && (expiresAt - now) < fiveMinutes) {
+            // Token is expired or about to expire, try to refresh
+            const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
+            
+            if (refreshError) {
+              console.error('Token refresh failed:', refreshError);
+              // Clear expired session and redirect to login
+              await supabase.auth.signOut();
+              setError('Your session has expired. Please sign in again.');
+              return;
+            }
+
+            if (refreshData.session) {
+              // Successfully refreshed, redirect to onboarding
+              navigate('/onboarding');
+              return;
+            }
+          } else if (expiresAt && (expiresAt - now) > fiveMinutes) {
+            // Token is still valid, redirect to onboarding
+            navigate('/onboarding');
+            return;
+          }
+        }
+      } catch (error) {
+        console.error('Unexpected error during session check:', error);
+        await supabase.auth.signOut();
+      }
+    };
+
+    checkSession();
+  }, [navigate]);
+
+  // Set up auth state change listener for JWT expiration
+  useEffect(() => {
+    const safeEventHandler = createSafeAuthEventHandler(
+      () => console.log('Token refreshed successfully'),
+      () => {
+        console.error('Token refresh failed');
+        setError('Your session has expired. Please sign in again.');
+        supabase.auth.signOut();
+      },
+      (session) => console.log('User signed in'),
+      () => console.log('User signed out'),
+      (session) => console.log('User updated'),
+      (session) => console.log('Initial session')
+    );
+
+    const subscription = onAuthStateChange(safeEventHandler, {
+      onError: (error) => {
+        console.error('Auth listener error:', error);
+        setError('Authentication error. Please try again.');
+      }
+    });
+
+    return () => subscription?.unsubscribe();
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -20,16 +100,110 @@ const Login = () => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    // Clear error when user starts typing
+    if (error) setError(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Navigate to onboarding after form submission
-    navigate('/onboarding');
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (error) {
+        if (error.message.includes('Invalid login credentials')) {
+          setError('Invalid email or password. Please try again.');
+        } else if (error.message.includes('Email not confirmed')) {
+          setError('Please confirm your email address before signing in.');
+        } else if (error.message.includes('Too many requests')) {
+          setError('Too many login attempts. Please try again later.');
+        } else {
+          setError('An error occurred during sign in. Please try again.');
+        }
+        console.error('Sign in error:', error);
+        return;
+      }
+
+      if (data.user && data.session) {
+        // Check if token is valid
+        const expiresAt = data.session.expires_at;
+        const now = Math.floor(Date.now() / 1000);
+        
+        if (expiresAt && expiresAt > now) {
+          navigate('/onboarding');
+        } else {
+          setError('Authentication failed. Please try again.');
+        }
+      }
+    } catch (error) {
+      console.error('Unexpected error during sign in:', error);
+      setError('An unexpected error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/onboarding',
+        },
+      });
+      
+      if (error) {
+        console.error('Error during Google login:', error);
+        setError('Google sign-in failed. Please try again.');
+      }
+    } catch (error) {
+      console.error('Unexpected error during Google login:', error);
+      setError('An unexpected error occurred during Google sign-in.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleBackToHome = () => {
     navigate('/');
+  };
+
+  const handleForgotPassword = async () => {
+    if (!formData.email) {
+      setError('Please enter your email address first.');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
+        redirectTo: window.location.origin + '/reset-password',
+      });
+
+      if (error) {
+        setError('Failed to send reset email. Please try again.');
+        console.error('Password reset error:', error);
+      } else {
+        setError('Password reset email sent! Check your inbox.');
+        // Clear error after 5 seconds
+        setTimeout(() => setError(null), 5000);
+      }
+    } catch (error) {
+      console.error('Unexpected error during password reset:', error);
+      setError('An unexpected error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -40,6 +214,7 @@ const Login = () => {
           variant="ghost"
           onClick={handleBackToHome}
           className="mb-6 p-2 hover:bg-white/50"
+          disabled={isLoading}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
@@ -58,12 +233,20 @@ const Login = () => {
           </p>
         </div>
 
+        {/* Error Message */}
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-sm text-red-600">{error}</p>
+          </div>
+        )}
+
         {/* Social Login Buttons */}
         <div className="space-y-3 mb-6">
           <Button
             variant="outline"
-            className="w-full h-12 bg-white border border-gray-200 hover:bg-gray-50"
-            onClick={handleSubmit}
+            className="w-full h-12 bg-white border border-gray-200 hover:bg-gray-50 disabled:opacity-50"
+            onClick={handleGoogleLogin}
+            disabled={isLoading}
           >
             <svg className="w-5 h-5 mr-3" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -71,7 +254,7 @@ const Login = () => {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
             </svg>
-            Log in with Google
+            {isLoading ? 'Signing in...' : 'Log in with Google'}
           </Button>
         </div>
 
@@ -98,9 +281,10 @@ const Login = () => {
                 type="email"
                 value={formData.email}
                 onChange={handleInputChange}
-                className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500 pl-10"
+                className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500 pl-10 disabled:opacity-50"
                 placeholder="ahmed@gmail.com"
                 required
+                disabled={isLoading}
               />
               <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
                 <div className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center">
@@ -121,14 +305,16 @@ const Login = () => {
                 type={showPassword ? "text" : "password"}
                 value={formData.password}
                 onChange={handleInputChange}
-                className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500 pr-10"
+                className="h-12 bg-white border border-gray-200 focus:border-blue-500 focus:ring-blue-500 pr-10 disabled:opacity-50"
                 placeholder="••••••••"
                 required
+                disabled={isLoading}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 disabled:opacity-50"
+                disabled={isLoading}
               >
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
@@ -143,7 +329,8 @@ const Login = () => {
                 type="checkbox"
                 checked={formData.rememberMe}
                 onChange={handleInputChange}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 disabled:opacity-50"
+                disabled={isLoading}
               />
               <Label htmlFor="rememberMe" className="text-sm text-gray-600">
                 Remember me
@@ -151,7 +338,9 @@ const Login = () => {
             </div>
             <button
               type="button"
-              className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+              onClick={handleForgotPassword}
+              className="text-sm text-blue-600 hover:text-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isLoading}
             >
               Forgot Password?
             </button>
@@ -159,9 +348,10 @@ const Login = () => {
 
           <Button
             type="submit"
-            className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
+            className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isLoading}
           >
-            Sign In
+            {isLoading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
 
@@ -172,7 +362,8 @@ const Login = () => {
           </span>{' '}
           <button
             onClick={() => navigate('/signup')}
-            className="text-blue-600 hover:text-blue-700 font-medium"
+            className="text-blue-600 hover:text-blue-700 font-medium disabled:opacity-50"
+            disabled={isLoading}
           >
             Sign Up
           </button>

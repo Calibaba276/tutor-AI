@@ -384,8 +384,8 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                       onClick={() => handleDelete(doc)}
                       className="group flex items-center gap-2 text-gray-700 focus:bg-gray-100 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-600 data-[highlighted]:font-semibold"
                     >
-                      <Trash2 className="w-4 h-4 text-gray-500 group-data-[highlighted]:text-red-600" />
-                      <span>Delete</span>
+                      <Trash2 className="w-4 h-4 text-red-700 group-data-[highlighted]:text-red-600" />
+                      <span className="text-red-700 font-bold">Delete</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
