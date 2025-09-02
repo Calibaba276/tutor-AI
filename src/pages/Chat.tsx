@@ -12,6 +12,7 @@ let activeChatSession = null;
 function Chat() {
   const [message, setMessage] = useState('');
   const [images, setImages] = useState<File[]>([]);
+  const [documents, setDocuments] = useState<File[]>([]);
   const [activeTab, setActiveTab] = useState('chat');
   const [isLoading, setIsLoading] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
@@ -35,8 +36,8 @@ function Chat() {
         
         setChatHistory(prev => [...prev, userMessage]);
         
-        // Process with AI using the default model
-        const aiResponse = await AIService.processMessage(message, images, 'TEXT');
+        // Process with AI using the appropriate model based on input type
+        const aiResponse = await AIService.processMessage(message, images, documents, 'TEXT');
         
         // Add AI response to chat
         const assistantMessage: ChatMessage = {
@@ -50,6 +51,7 @@ function Chat() {
         // Clear input
         setMessage('');
         setImages([]);
+        setDocuments([]);
         
       } catch (error) {
         console.error('Error processing message:', error);
@@ -73,6 +75,10 @@ function Chat() {
 
   const handleImagesChange = (newImages: File[]) => {
     setImages(newImages);
+  };
+
+  const handleDocumentsChange = (newDocuments: File[]) => {
+    setDocuments(newDocuments);
   };
 
   const handleDocumentSelect = (documentName: string) => {
@@ -170,6 +176,7 @@ function Chat() {
                   onSendMessage={handleSendMessage}
                   onKeyPress={handleKeyPress}
                   onImagesChange={handleImagesChange}
+                  onDocumentsChange={handleDocumentsChange}
                   images={images}
                   currentModel="Script AI v1.3"
                 />

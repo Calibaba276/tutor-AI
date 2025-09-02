@@ -3,20 +3,71 @@ import { getModelForInput, detectInputType, GEMINI_MODELS } from './geminiCall';
 export interface AIResponse {
   text: string;
   model: string;
-  inputType: 'text' | 'image' | 'multimodal';
+  inputType: 'text' | 'image' | 'multimodal' | 'document';
 }
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   images?: File[];
+  documents?: File[];
   timestamp: Date;
 }
 
+export interface DocumentContext {
+  name: string;
+  content: string;
+  type: string;
+}
+
 export class AIService {
-  private static async processTextInput(message: string, model: any): Promise<string> {
+  private static async extractTextFromDocument(file: File): Promise<string> {
     try {
-      const result = await model.generateContent(message);
+      if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+        return await file.text();
+      }
+      
+      if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+        try {
+          // Dynamic import for pdf-parse to avoid SSR issues
+          const pdfParse = await import('pdf-parse');
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfData = await pdfParse.default(Buffer.from(arrayBuffer));
+          return pdfData.text;
+        } catch (pdfError) {
+          console.error('PDF parsing error:', pdfError);
+          return `[PDF Document: ${file.name}] - Content extraction failed. Please ensure the PDF is not corrupted or password-protected.`;
+        }
+      }
+      
+      if (file.type === 'application/msword' || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || 
+          file.name.endsWith('.doc') || file.name.endsWith('.docx')) {
+        // For Word documents, we'll need a Word parsing library
+        // For now, we'll return a placeholder
+        return `[Word Document: ${file.name}] - Content extraction requires Word parsing library. Please convert to text format for full functionality.`;
+      }
+      
+      return `[Document: ${file.name}] - Unsupported file type for text extraction.`;
+    } catch (error) {
+      console.error('Error extracting text from document:', error);
+      return `[Error reading ${file.name}] - Could not extract text content.`;
+    }
+  }
+
+  private static async processTextInput(message: string, model: any, documentContext?: DocumentContext[]): Promise<string> {
+    try {
+      let prompt = message;
+      
+      // If we have document context, prepend it to the user's message
+      if (documentContext && documentContext.length > 0) {
+        const contextText = documentContext.map(doc => 
+          `Document: ${doc.name}\nContent: ${doc.content}\n---`
+        ).join('\n');
+        
+        prompt = `Based on the following documents, please answer the user's question:\n\n${contextText}\n\nUser Question: ${message}\n\nPlease provide a comprehensive answer based on the document content. If the documents don't contain relevant information, please say so.`;
+      }
+      
+      const result = await model.generateContent(prompt);
       const response = await result.response;
       return response.text();
     } catch (error) {
@@ -49,7 +100,7 @@ export class AIService {
     }
   }
 
-  private static async processMultimodalInput(message: string, images: File[], model: any): Promise<string> {
+  private static async processMultimodalInput(message: string, images: File[], model: any, documentContext?: DocumentContext[]): Promise<string> {
     try {
       const imageParts = await Promise.all(
         images.map(async (image) => {
@@ -63,8 +114,19 @@ export class AIService {
         })
       );
 
+      let prompt = message;
+      
+      // If we have document context, prepend it to the user's message
+      if (documentContext && documentContext.length > 0) {
+        const contextText = documentContext.map(doc => 
+          `Document: ${doc.name}\nContent: ${doc.content}\n---`
+        ).join('\n');
+        
+        prompt = `Based on the following documents and the attached images, please answer the user's question:\n\n${contextText}\n\nUser Question: ${message}\n\nPlease analyze both the document content and the images to provide a comprehensive answer.`;
+      }
+
       const content = [
-        { text: message },
+        { text: prompt },
         ...imageParts,
       ];
 
@@ -77,16 +139,46 @@ export class AIService {
     }
   }
 
+  private static async processDocumentInput(message: string, documents: File[], model: any): Promise<string> {
+    try {
+      // Extract text content from all documents
+      const documentContexts = await Promise.all(
+        documents.map(async (doc) => ({
+          name: doc.name,
+          content: await this.extractTextFromDocument(doc),
+          type: doc.type
+        }))
+      );
+
+      // Process as text input with document context
+      return await this.processTextInput(message, model, documentContexts);
+    } catch (error) {
+      console.error('Error processing document input:', error);
+      throw new Error('Failed to process document input');
+    }
+  }
+
   static async processMessage(
     message: string, 
     images: File[] = [], 
+    documents: File[] = [],
     selectedModel?: keyof typeof GEMINI_MODELS
   ): Promise<AIResponse> {
-    // If a specific model is selected, use it; otherwise auto-detect
-    const inputType = selectedModel ? 
-      (images.length > 0 ? 'multimodal' : 'text') : 
-      detectInputType(message, images.length > 0);
+    // Determine input type based on available content
+    let inputType: 'text' | 'image' | 'multimodal' | 'document';
     
+    if (documents.length > 0 && images.length > 0) {
+      inputType = 'multimodal';
+    } else if (documents.length > 0) {
+      inputType = 'document';
+    } else if (images.length > 0) {
+      inputType = 'image';
+    } else {
+      inputType = 'text';
+    }
+    
+    // If a specific model is selected, use it; otherwise auto-detect
+    const modelType = selectedModel || inputType;
     const model = getModelForInput(inputType);
     
     let response: string;
@@ -101,6 +193,9 @@ export class AIService {
       case 'multimodal':
         response = await this.processMultimodalInput(message, images, model);
         break;
+      case 'document':
+        response = await this.processDocumentInput(message, documents, model);
+        break;
       default:
         response = await this.processTextInput(message, model);
     }
@@ -110,5 +205,21 @@ export class AIService {
       model: selectedModel || inputType,
       inputType,
     };
+  }
+
+  // Method to get document context for a conversation
+  static async getDocumentContext(documents: File[]): Promise<DocumentContext[]> {
+    try {
+      return await Promise.all(
+        documents.map(async (doc) => ({
+          name: doc.name,
+          content: await this.extractTextFromDocument(doc),
+          type: doc.type
+        }))
+      );
+    } catch (error) {
+      console.error('Error getting document context:', error);
+      return [];
+    }
   }
 }
