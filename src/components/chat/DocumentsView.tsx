@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   FileText, 
@@ -6,16 +6,25 @@ import {
   Eye,
   Download,
   Plus,
-  Search
+  Search,
+  Pencil,
+  Trash2
 } from 'lucide-react';
+import supabase from '@/lib/supaClient';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 
-interface Document {
-  id: number;
+interface StoredDocumentItem {
+  id: string;
   name: string;
-  size?: string;
-  pages?: string;
-  type: string;
-  external?: boolean;
+  sizeBytes: number;
+  mimeType: string | null;
+  path: string; // userId/filename
 }
 
 interface DocumentsViewProps {
@@ -24,42 +33,211 @@ interface DocumentsViewProps {
 }
 
 const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocumentSelect }) => {
-  const documents: Document[] = [
-    {
-      id: 1,
-      name: 'ENGINEERING MATHEMATICS II - Matrices and Determinants.pdf',
-      size: '2.4 MB',
-      pages: '64 pages',
-      type: 'pdf'
-    },
-    {
-      id: 2,
-      name: 'Formula Sheet.png',
-      size: '1.2 MB',
-      pages: '1 pages',
-      type: 'image'
-    },
-    {
-      id: 3,
-      name: 'Lecture 5 - Derivatives',
-      size: '45.6 MB',
-      pages: '12:34',
-      type: 'video'
-    },
-    {
-      id: 4,
-      name: 'Khan Academy - Limits',
-      external: true,
-      type: 'link'
-    },
-    {
-      id: 5,
-      name: 'Practice Problems.pdf',
-      size: '890 KB',
-      pages: '24 pages',
-      type: 'pdf'
+  const [documents, setDocuments] = useState<StoredDocumentItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingValue, setEditingValue] = useState<string>('');
+  const [previewDoc, setPreviewDoc] = useState<StoredDocumentItem | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isPreviewLoading, setIsPreviewLoading] = useState<boolean>(false);
+
+  const formatFileSize = (bytes: number) => {
+    if (!bytes || bytes <= 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+    const value = bytes / Math.pow(k, i);
+    return `${value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2)} ${sizes[i]}`;
+  };
+
+  const totalSizeBytes = useMemo(() => {
+    return documents.reduce((sum, doc) => sum + (doc.sizeBytes || 0), 0);
+  }, [documents]);
+
+  const formattedTotalSize = useMemo(() => formatFileSize(totalSizeBytes), [totalSizeBytes]);
+
+  const filteredDocuments = useMemo(() => {
+    if (!searchQuery.trim()) return documents;
+    const q = searchQuery.toLowerCase();
+    return documents.filter((d) => d.name.toLowerCase().includes(q));
+  }, [documents, searchQuery]);
+
+  useEffect(() => {
+    const loadUserDocuments = async () => {
+      setIsLoading(true);
+      setErrorMessage(null);
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        const userId = userData.user?.id;
+        if (!userId) {
+          setDocuments([]);
+          setIsLoading(false);
+          return;
+        }
+
+        const { data: fileList, error: listError } = await supabase.storage
+          .from('uploadedfiles')
+          .list(userId, { limit: 100, sortBy: { column: 'name', order: 'asc' } });
+
+        if (listError) {
+          throw listError;
+        }
+
+        const mapped: StoredDocumentItem[] = (fileList || []).map((f) => ({
+          id: `${userId}/${f.name}`,
+          name: f.name,
+          sizeBytes: (f as any).metadata?.size ?? 0,
+          mimeType: (f as any).metadata?.mimetype ?? null,
+          path: `${userId}/${f.name}`,
+        }));
+
+        setDocuments(mapped);
+      } catch (err: any) {
+        console.error('Failed to load documents:', err);
+        setErrorMessage(err?.message || 'Failed to load your documents.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadUserDocuments();
+  }, []);
+
+  const handleView = async (doc: StoredDocumentItem) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from('uploadedfiles')
+        .createSignedUrl(doc.path, 60 * 30); // 30 minutes
+      if (error) throw error;
+      if (data?.signedUrl) {
+        window.open(data.signedUrl, '_blank');
+      }
+    } catch (err) {
+      console.error('View file error:', err);
     }
-  ];
+  };
+
+  const handleDownload = async (doc: StoredDocumentItem) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from('uploadedfiles')
+        .createSignedUrl(doc.path, 60 * 30);
+      if (error) throw error;
+      if (data?.signedUrl) {
+        const link = document.createElement('a');
+        link.href = data.signedUrl;
+        link.download = doc.name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } catch (err) {
+      console.error('Download file error:', err);
+    }
+  };
+
+  const determineType = (doc: StoredDocumentItem): 'image' | 'pdf' | 'video' | 'other' => {
+    const mime = doc.mimeType || '';
+    if (mime.startsWith('image/')) return 'image';
+    if (mime === 'application/pdf' || doc.name.toLowerCase().endsWith('.pdf')) return 'pdf';
+    if (mime.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(doc.name)) return 'video';
+    return 'other';
+  };
+
+  const openPreview = async (doc: StoredDocumentItem) => {
+    try {
+      setIsPreviewLoading(true);
+      setPreviewDoc(doc);
+      setPreviewUrl(null);
+      const { data, error } = await supabase.storage
+        .from('uploadedfiles')
+        .createSignedUrl(doc.path, 60 * 30);
+      if (error) throw error;
+      setPreviewUrl(data?.signedUrl || null);
+    } catch (err) {
+      console.error('Preview error:', err);
+      setPreviewUrl(null);
+    } finally {
+      setIsPreviewLoading(false);
+    }
+  };
+
+  const closePreview = () => {
+    setPreviewDoc(null);
+    setPreviewUrl(null);
+  };
+
+  const handleDelete = async (doc: StoredDocumentItem) => {
+    try {
+      const { error } = await supabase.storage
+        .from('uploadedfiles')
+        .remove([doc.path]);
+      if (error) throw error;
+      setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
+      if (selectedDocument === doc.name) {
+        onDocumentSelect('');
+      }
+    } catch (err) {
+      console.error('Delete file error:', err);
+    }
+  };
+
+  const startInlineRename = (doc: StoredDocumentItem) => {
+    setEditingId(doc.id);
+    setEditingValue(doc.name);
+  };
+
+  const cancelInlineRename = () => {
+    setEditingId(null);
+    setEditingValue('');
+  };
+
+  const confirmInlineRename = async (doc: StoredDocumentItem) => {
+    const currentName = doc.name;
+    const trimmed = editingValue.trim();
+    if (!trimmed || trimmed === currentName) {
+      cancelInlineRename();
+      return;
+    }
+
+    const originalExt = currentName.includes('.') ? currentName.split('.').pop() || '' : '';
+    const hasExt = trimmed.includes('.');
+    const newName = hasExt ? trimmed : (originalExt ? `${trimmed}.${originalExt}` : trimmed);
+
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+      if (!userId) return;
+
+      const newPath = `${userId}/${newName}`;
+      if (newPath === doc.path) {
+        cancelInlineRename();
+        return;
+      }
+
+      const { error } = await supabase.storage
+        .from('uploadedfiles')
+        .move(doc.path, newPath);
+      if (error) throw error;
+
+      setDocuments((prev) =>
+        prev.map((d) =>
+          d.id === doc.id
+            ? { ...d, id: newPath, name: newName, path: newPath }
+            : d
+        )
+      );
+      if (selectedDocument === doc.name) {
+        onDocumentSelect(newName);
+      }
+    } catch (err) {
+      console.error('Rename file error:', err);
+    } finally {
+      cancelInlineRename();
+    }
+  };
 
   return (
     <div className="h-full flex flex-col">
@@ -67,10 +245,6 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-gray-900">Your Materials</h2>
-          <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-            <Plus className="w-4 h-4 mr-2" />
-            Upload
-          </Button>
         </div>
         
         {/* Search Bar */}
@@ -80,14 +254,63 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
             type="text"
             placeholder="Search documents..."
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search documents"
           />
         </div>
       </div>
 
+      {/* Inline Viewer */}
+      {previewDoc && (
+        <div className="p-4 border-b border-gray-200 bg-gray-50">
+          <div className="flex items-center justify-between mb-2">
+            <div className="min-w-0">
+              <p className="text-sm text-gray-600 truncate">Viewing</p>
+              <h3 className="font-medium text-gray-900 truncate">{previewDoc.name}</h3>
+            </div>
+            <Button variant="outline" size="sm" className="h-8" onClick={closePreview}>
+              Close
+            </Button>
+          </div>
+          <div className="w-full border rounded-md bg-white overflow-hidden">
+            {isPreviewLoading && (
+              <div className="p-8 text-sm text-gray-500">Loading preview...</div>
+            )}
+            {!isPreviewLoading && previewUrl && (
+              (() => {
+                const t = determineType(previewDoc);
+                if (t === 'image') {
+                  return <img src={previewUrl} alt={previewDoc.name} className="max-h-96 w-full object-contain" />;
+                }
+                if (t === 'pdf') {
+                  return <iframe title={previewDoc.name} src={previewUrl} className="w-full h-96" />;
+                }
+                if (t === 'video') {
+                  return <video src={previewUrl} controls className="w-full max-h-96" />;
+                }
+                return (
+                  <div className="p-4 text-sm text-gray-600">
+                    Preview not available. <a href={previewUrl} target="_blank" rel="noreferrer" className="text-blue-600 underline">Open in new tab</a>.
+                  </div>
+                );
+              })()
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Documents List */}
       <div className="flex-1 overflow-y-auto p-4">
+        {isLoading && (
+          <div className="text-sm text-gray-500">Loading your documents...</div>
+        )}
+        {errorMessage && !isLoading && (
+          <div className="text-sm text-red-600">{errorMessage}</div>
+        )}
+        {!isLoading && !errorMessage && (
         <div className="space-y-3">
-          {documents.map((doc) => (
+          {filteredDocuments.map((doc) => (
             <div
               key={doc.id}
               className={`flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 cursor-pointer transition-colors ${
@@ -95,41 +318,85 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                   ? 'border-blue-500 bg-blue-50' 
                   : 'border-gray-200'
               }`}
-              onClick={() => onDocumentSelect(doc.name)}
+              onClick={() => {
+                if (editingId) return;
+                onDocumentSelect(doc.name);
+              }}
+              onDoubleClick={() => openPreview(doc)}
             >
               <div className="flex items-center space-x-3 flex-1 min-w-0">
                 <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
                   <FileText className="w-5 h-5 text-blue-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-gray-900 truncate">{doc.name}</h3>
+                  {editingId === doc.id ? (
+                    <input
+                      type="text"
+                      value={editingValue}
+                      onChange={(e) => setEditingValue(e.target.value)}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          confirmInlineRename(doc);
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          cancelInlineRename();
+                        }
+                      }}
+                      onBlur={() => confirmInlineRename(doc)}
+                      autoFocus
+                      className="w-full px-2 py-1 border-2 border-blue-400 rounded outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      aria-label={`Rename ${doc.name}`}
+                    />
+                  ) : (
+                    <h3 className="font-medium text-gray-900 truncate">{doc.name}</h3>
+                  )}
                   <div className="flex items-center space-x-2 text-sm text-gray-500">
-                    {doc.size && <span>{doc.size}</span>}
-                    {doc.pages && <span>•</span>}
-                    {doc.pages && <span>{doc.pages}</span>}
-                    {doc.external && (
-                      <>
-                        <span>•</span>
-                        <span className="text-blue-600">External</span>
-                      </>
-                    )}
+                    <span>{formatFileSize(doc.sizeBytes)}</span>
+                    {doc.mimeType && <>
+                      <span>•</span>
+                      <span className="uppercase">{doc.mimeType.split('/')[1] || doc.mimeType}</span>
+                    </>}
                   </div>
                 </div>
               </div>
               <div className="flex items-center space-x-1 flex-shrink-0">
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <Eye className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); handleDownload(doc); }} aria-label={`Download ${doc.name}`}>
                   <Download className="w-4 h-4" />
                 </Button>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <MoreHorizontal className="w-4 h-4" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={`More options for ${doc.name}`} onClick={(e) => e.stopPropagation()}>
+                      <MoreHorizontal className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 p-1" onClick={(e) => e.stopPropagation()}>
+                    <DropdownMenuItem
+                      onClick={() => startInlineRename(doc)}
+                      className="group flex items-center gap-2 text-gray-700 focus:bg-gray-100 data-[highlighted]:bg-blue-50 data-[highlighted]:text-blue-600 data-[highlighted]:font-semibold"
+                    >
+                      <Pencil className="w-4 h-4 text-gray-500 group-data-[highlighted]:text-blue-600" />
+                      <span>Rename</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => handleDelete(doc)}
+                      className="group flex items-center gap-2 text-gray-700 focus:bg-gray-100 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-600 data-[highlighted]:font-semibold"
+                    >
+                      <Trash2 className="w-4 h-4 text-gray-500 group-data-[highlighted]:text-red-600" />
+                      <span>Delete</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           ))}
+          {filteredDocuments.length === 0 && (
+            <div className="text-sm text-gray-500">No documents found.</div>
+          )}
         </div>
+        )}
       </div>
 
       {/* Footer Stats */}
@@ -139,7 +406,7 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
             <span className="font-medium">{documents.length}</span> documents uploaded
           </p>
           <p className="text-xs text-gray-500 mt-1">
-            Total storage: 54.2 MB
+            Total storage: {formattedTotalSize}
           </p>
         </div>
       </div>

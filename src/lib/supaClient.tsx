@@ -5,7 +5,13 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 const supabase = createClient(
     SUPABASE_URL,
-    SUPABASE_KEY
+    SUPABASE_KEY,
+    {
+        auth: {
+          persistSession: true,      // stores session in localStorage
+          autoRefreshToken: true,    // refreshes access token automatically
+        },
+    }
 );
 
 export default supabase;
