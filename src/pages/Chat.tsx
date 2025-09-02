@@ -178,6 +178,7 @@ function Chat() {
                   onImagesChange={handleImagesChange}
                   onDocumentsChange={handleDocumentsChange}
                   images={images}
+                  documents={documents}
                   currentModel="Script AI v1.3"
                 />
               </div>
