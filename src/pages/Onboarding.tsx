@@ -99,35 +99,23 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
 
   const handleComplete = async (uploadMethod?: string) => {
     const finalData = { ...formData, uploadMethod };
-
+    
     try {
+      // Save onboarding completion status to user metadata
       const { data: { user }, error } = await supabase.auth.getUser();
-      if (error) throw error;
-      if (!user) throw new Error('No authenticated user');
-
-      // Upsert onboarding data to a dedicated table for easy export/querying
-      const { error: upsertError } = await supabase
-        .from('onboarding')
-        .upsert({
-          user_id: user.id,
-          name: finalData.name,
-          education_level: finalData.educationLevel,
-          content_type: finalData.contentType,
-          subject_focus: finalData.subjectFocus,
-          upload_method: finalData.uploadMethod,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'user_id' });
-
-      if (upsertError) throw upsertError;
-
-      // Also mark onboarding completed in user metadata
-      await supabase.auth.updateUser({
-        data: { onboarding_completed: true }
-      });
+      
+      if (user && !error) {
+        await supabase.auth.updateUser({
+          data: {
+            onboarding_completed: true,
+            onboarding_data: finalData
+          }
+        });
+      }
     } catch (error) {
       console.error('Error saving onboarding data:', error);
     }
-
+    
     onComplete(finalData);
     navigate('/chat');
   };
