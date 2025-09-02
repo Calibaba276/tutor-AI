@@ -107,7 +107,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
               value={message}
               onChange={(e) => onMessageChange(e.target.value)}
               onKeyDown={onKeyPress}
-              placeholder="Ask me anything about your uploaded documents..."
+              placeholder="Summarize the latest"
               className="w-full bg-transparent border-0 outline-none text-gray-900 placeholder-gray-500 text-base resize-none min-h-[48px] max-h-[200px] pr-12 pb-1"
               style={{ fontFamily: 'inherit' }}
             />
@@ -126,19 +126,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
               <button
                 onClick={handleAttachClick}
                 className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
-                title="Attach images"
               >
                 <Paperclip className="w-3.5 h-3.5" />
-                <span className="text-xs">Images</span>
-              </button>
-
-              <button
-                onClick={handleDocumentAttachClick}
-                className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
-                title="Attach documents"
-              >
-                <FileUp className="w-3.5 h-3.5" />
-                <span className="text-xs">Documents</span>
+                <span className="text-xs">Attach</span>
               </button>
 
               <button
@@ -146,7 +136,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
               >
                 <Mic className="w-3.5 h-3.5" />
-                <span className="text-xs">Voice</span>
+                <span className="text-xs">Voice Message</span>
               </button>
 
               <button
@@ -154,7 +144,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span className="text-xs">Prompts</span>
+                <span className="text-xs">Browse Prompts</span>
               </button>
             </div>
           </div>
@@ -165,72 +155,13 @@ const ChatInput: React.FC<ChatInputProps> = ({
           </div>
         </div>
 
-        {/* Attached Files Display */}
-        {(images.length > 0 || documents.length > 0) && (
-          <div className="mt-3 space-y-2">
-            {/* Images */}
-            {images.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {images.map((image, index) => (
-                  <div key={index} className="relative group">
-                    <img
-                      src={URL.createObjectURL(image)}
-                      alt={`Attached image ${index + 1}`}
-                      className="w-16 h-16 object-cover rounded-lg border border-gray-200"
-                    />
-                    <button
-                      onClick={() => removeImage(index)}
-                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Remove image"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-            
-            {/* Documents */}
-            {documents.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {documents.map((doc, index) => (
-                  <div key={index} className="relative group">
-                    <div className="w-16 h-16 bg-blue-100 rounded-lg border border-gray-200 flex items-center justify-center">
-                      <FileText className="w-8 h-8 text-blue-600" />
-                    </div>
-                    <div className="absolute -bottom-1 left-0 right-0 text-xs text-center truncate px-1">
-                      {doc.name.length > 8 ? doc.name.substring(0, 8) + '...' : doc.name}
-                    </div>
-                    <button
-                      onClick={() => removeDocument(index)}
-                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Remove document"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Hidden File Inputs */}
+        {/* Hidden File Input */}
         <input
           ref={fileInputRef}
           type="file"
           multiple
           accept="image/*"
           onChange={handleFileUpload}
-          className="hidden"
-        />
-        
-        <input
-          ref={documentInputRef}
-          type="file"
-          multiple
-          accept=".pdf,.txt,.doc,.docx,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          onChange={handleDocumentUpload}
           className="hidden"
         />
 

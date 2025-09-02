@@ -1,7 +1,17 @@
 import React from 'react';
 import { ChatMessage } from '@/lib/aiService';
 import { Button } from '@/components/ui/button';
-import { FileText, Lightbulb, MessageCircle } from 'lucide-react';
+import { 
+  FileText, 
+  Lightbulb, 
+  MessageCircle, 
+  HelpCircle,
+  Map,
+  Mic,
+  CreditCard,
+  Search,
+  Clock,
+  Loader2 } from 'lucide-react';
 
 interface ConversationViewProps {
   chatHistory: ChatMessage[];
@@ -10,55 +20,51 @@ interface ConversationViewProps {
 }
 
 const ConversationView: React.FC<ConversationViewProps> = ({ 
-  chatHistory, 
+  chatHistory,
   isLoading, 
   onActionClick 
 }) => {
   const hasDocuments = chatHistory.some(msg => msg.documents && msg.documents.length > 0);
 
   if (chatHistory.length === 0) {
+    const actionButtons = [
+      { id: 'quiz', label: 'Quiz', icon: HelpCircle },
+      { id: 'mindmap', label: 'Mind Map', icon: Map },
+      { id: 'voicemode', label: 'Voice Mode', icon: Mic },
+      { id: 'flashcards', label: 'Flashcards', icon: CreditCard },
+      { id: 'search', label: 'Search', icon: Search },
+      { id: 'timeline', label: 'Timeline', icon: Clock }
+    ];
     return (
-      <div className="h-full flex items-center justify-center p-8">
-        <div className="text-center max-w-md">
-          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <MessageCircle className="w-8 h-8 text-blue-600" />
-          </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Welcome to YouLearn AI Tutor!</h3>
-          <p className="text-gray-600 mb-6">
-            Upload documents and start asking questions. Your AI tutor will analyze the content and provide personalized answers based on your materials.
-          </p>
-          
-          <div className="space-y-3 text-left">
-            <div className="flex items-start space-x-3">
-              <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                <FileText className="w-3 h-3 text-green-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">Upload Documents</p>
-                <p className="text-xs text-gray-500">PDF, TXT, DOC, DOCX files supported</p>
-              </div>
-            </div>
-            
-            <div className="flex items-start space-x-3">
-              <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Lightbulb className="w-3 h-3 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">Ask Questions</p>
-                <p className="text-xs text-gray-500">Get AI-powered answers based on your content</p>
-              </div>
-            </div>
-            
-            <div className="flex items-start space-x-3">
-              <div className="w-6 h-6 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
-                <MessageCircle className="w-3 h-3 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-gray-900">Interactive Learning</p>
-                <p className="text-xs text-gray-500">Have conversations and get explanations</p>
-              </div>
+      <div className="flex-1 flex flex-col items-center justify-center bg-white p-8">
+        {/* Main chat bubble icon and title */}
+        <div className="mb-12">
+          <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6 mx-auto">
+            <div className="w-12 h-12 bg-gray-300 rounded-full flex items-center justify-center">
+              <svg className="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
             </div>
           </div>
+          <h2 className="text-xl text-gray-500 text-center font-medium">Learn with the AI Tutor</h2>
+        </div>
+
+        {/* Action buttons grid */}
+        <div className="grid grid-cols-3 gap-4 mb-12 max-w-md">
+          {actionButtons.map((action) => {
+            const Icon = action.icon;
+            return (
+              <Button
+                key={action.id}
+                variant="outline"
+                className="h-16 flex flex-col items-center justify-center space-y-2 border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                onClick={() => onActionClick(action.id)}
+              >
+                <Icon className="w-5 h-5 text-gray-600" />
+                <span className="text-xs text-gray-600">{action.label}</span>
+              </Button>
+            );
+          })}
         </div>
       </div>
     );
@@ -98,8 +104,8 @@ const ConversationView: React.FC<ConversationViewProps> = ({
                         </span>
                       ))}
                     </div>
-                  </div>
-                )}
+              </div>
+            )}
               </div>
             </div>
             
