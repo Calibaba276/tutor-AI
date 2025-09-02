@@ -4,7 +4,9 @@ import {
   FileText, 
   MoreHorizontal,
   Eye,
-  Download
+  Download,
+  Plus,
+  Search
 } from 'lucide-react';
 
 interface Document {
@@ -25,9 +27,9 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
   const documents: Document[] = [
     {
       id: 1,
-      name: 'Advanced Calculus.pdf',
+      name: 'ENGINEERING MATHEMATICS II - Matrices and Determinants.pdf',
       size: '2.4 MB',
-      pages: '156 pages',
+      pages: '64 pages',
       type: 'pdf'
     },
     {
@@ -60,88 +62,86 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
   ];
 
   return (
-    <div className="flex-1 flex">
-      {/* Documents Panel */}
-      <div className="w-1/2 border-r border-gray-200 bg-white">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Your Materials</h2>
-            <span className="text-sm text-gray-500">5 documents uploaded</span>
-          </div>
-
-          <div className="space-y-3">
-            {documents.map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
-                onClick={() => onDocumentSelect(doc.name)}
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-red-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-gray-900">{doc.name}</h3>
-                    <div className="flex items-center space-x-2 text-sm text-gray-500">
-                      {doc.size && <span>{doc.size}</span>}
-                      {doc.pages && <span>{doc.pages}</span>}
-                      {doc.external && (
-                        <>
-                          <span>External</span>
-                          <span>Web</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm">
-                  <MoreHorizontal className="w-4 h-4" />
-                </Button>
-              </div>
-            ))}
-          </div>
+    <div className="h-full flex flex-col">
+      {/* Header */}
+      <div className="p-4 border-b border-gray-200">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-gray-900">Your Materials</h2>
+          <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Upload
+          </Button>
+        </div>
+        
+        {/* Search Bar */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search documents..."
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
         </div>
       </div>
 
-      {/* Document Preview */}
-      <div className="w-1/2 bg-gray-50 flex flex-col">
-        {selectedDocument ? (
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Advanced Calculus.pdf</h3>
-              <div className="flex items-center space-x-2">
-                <Button variant="ghost" size="sm">
-                  <Eye className="w-4 h-4 mr-2" />
-                  View
+      {/* Documents List */}
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="space-y-3">
+          {documents.map((doc) => (
+            <div
+              key={doc.id}
+              className={`flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 cursor-pointer transition-colors ${
+                selectedDocument === doc.name 
+                  ? 'border-blue-500 bg-blue-50' 
+                  : 'border-gray-200'
+              }`}
+              onClick={() => onDocumentSelect(doc.name)}
+            >
+              <div className="flex items-center space-x-3 flex-1 min-w-0">
+                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-5 h-5 text-blue-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-medium text-gray-900 truncate">{doc.name}</h3>
+                  <div className="flex items-center space-x-2 text-sm text-gray-500">
+                    {doc.size && <span>{doc.size}</span>}
+                    {doc.pages && <span>•</span>}
+                    {doc.pages && <span>{doc.pages}</span>}
+                    {doc.external && (
+                      <>
+                        <span>•</span>
+                        <span className="text-blue-600">External</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center space-x-1 flex-shrink-0">
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                  <Eye className="w-4 h-4" />
                 </Button>
-                <Button variant="ghost" size="sm">
-                  <Download className="w-4 h-4 mr-2" />
-                  Download
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                  <Download className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                  <MoreHorizontal className="w-4 h-4" />
                 </Button>
               </div>
             </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
-              <div className="text-gray-400 mb-4">
-                <FileText className="w-16 h-16 mx-auto" />
-              </div>
-              <h4 className="text-lg font-medium text-gray-900 mb-2">Document Preview</h4>
-              <p className="text-gray-600 mb-6">PDF content will be displayed here</p>
-              <Button className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800">
-                Open Full View
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-24 h-24 bg-gray-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <FileText className="w-12 h-12 text-gray-400" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Select a Document</h3>
-              <p className="text-gray-600">Choose a document from the list to preview it here</p>
-            </div>
-          </div>
-        )}
+          ))}
+        </div>
+      </div>
+
+      {/* Footer Stats */}
+      <div className="p-4 border-t border-gray-200 bg-gray-50">
+        <div className="text-center">
+          <p className="text-sm text-gray-600">
+            <span className="font-medium">{documents.length}</span> documents uploaded
+          </p>
+          <p className="text-xs text-gray-500 mt-1">
+            Total storage: 54.2 MB
+          </p>
+        </div>
       </div>
     </div>
   );
