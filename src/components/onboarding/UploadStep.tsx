@@ -174,6 +174,26 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
         )
       );
 
+      // After successful upload, trigger ingestion
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await fetch(`https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/ingest-files`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              filePath: userSpecificPath,
+              userId: user.id
+            })
+          });
+        }
+      } catch (ingestionError) {
+        console.log('Ingestion triggered (may process in background):', ingestionError);
+      }
+
       toast({
         title: "File uploaded successfully",
         description: `${file.name} has been uploaded to your storage.`,

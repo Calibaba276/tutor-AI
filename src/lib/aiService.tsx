@@ -1,4 +1,5 @@
 import { getModelForInput, detectInputType, GEMINI_MODELS } from './geminiCall';
+import supabase from './supaClient';
 
 export interface AIResponse {
   text: string;
@@ -162,7 +163,8 @@ export class AIService {
     message: string, 
     images: File[] = [], 
     documents: File[] = [],
-    selectedModel?: keyof typeof GEMINI_MODELS
+    selectedModel?: keyof typeof GEMINI_MODELS,
+    useUploadedDocuments: boolean = true
   ): Promise<AIResponse> {
     // Determine input type based on available content
     let inputType: 'text' | 'image' | 'multimodal' | 'document';
@@ -179,25 +181,31 @@ export class AIService {
     
     // If a specific model is selected, use it; otherwise auto-detect
     const modelType = selectedModel || inputType;
-    const model = getModelForInput(inputType);
+    const model = getModelForInput(inputType === 'document' ? 'text' : inputType);
     
     let response: string;
+    let documentContext: DocumentContext[] = [];
+    
+    // Search uploaded documents if enabled and no local documents provided
+    if (useUploadedDocuments && documents.length === 0) {
+      documentContext = await this.searchUploadedDocuments(message);
+    }
     
     switch (inputType) {
       case 'text':
-        response = await this.processTextInput(message, model);
+        response = await this.processTextInput(message, model, documentContext);
         break;
       case 'image':
         response = await this.processImageInput(images, model);
         break;
       case 'multimodal':
-        response = await this.processMultimodalInput(message, images, model);
+        response = await this.processMultimodalInput(message, images, model, documentContext);
         break;
       case 'document':
         response = await this.processDocumentInput(message, documents, model);
         break;
       default:
-        response = await this.processTextInput(message, model);
+        response = await this.processTextInput(message, model, documentContext);
     }
 
     return {
@@ -219,6 +227,39 @@ export class AIService {
       );
     } catch (error) {
       console.error('Error getting document context:', error);
+      return [];
+    }
+  }
+
+  // Method to search uploaded documents and get relevant context
+  static async searchUploadedDocuments(query: string): Promise<DocumentContext[]> {
+    try {
+      const response = await fetch('https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/search-files', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          query: query,
+          limit: 5
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to search documents');
+      }
+
+      const { chunks } = await response.json();
+      
+      // Convert chunks to DocumentContext format
+      return chunks.map((chunk: any) => ({
+        name: chunk.documents?.title || 'Unknown Document',
+        content: chunk.content,
+        type: 'search_result'
+      }));
+    } catch (error) {
+      console.error('Error searching uploaded documents:', error);
       return [];
     }
   }
