@@ -6,10 +6,10 @@ const genAI = new GoogleGenerativeAI(API_KEY);
 
 // Model configurations for different use cases - Updated to Gemini 2.0
 export const GEMINI_MODELS = {
-  TEXT: "gemini-2.0-flash-exp", // Best for text-only conversations
-  MULTIMODAL: "gemini-2.0-flash-exp", // Best for text + image
-  IMAGE_ANALYSIS: "gemini-2.0-flash-exp", // Best for image-heavy tasks
-  CREATIVE: "gemini-2.0-flash-exp", // Best for creative writing
+  TEXT: "gemini-2.5-flash", // Best for text-only conversations
+  MULTIMODAL: "gemini-2.5-flash", // Best for text + image
+  IMAGE_ANALYSIS: "gemini-2.5-flash", // Best for image-heavy tasks
+  CREATIVE: "gemini-2.5-flash", // Best for creative writing
 } as const;
 
 export type ModelType = keyof typeof GEMINI_MODELS;
