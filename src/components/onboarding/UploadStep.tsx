@@ -174,24 +174,52 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
         )
       );
 
-      // After successful upload, trigger ingestion
+      // After successful upload, insert a document record and trigger background processing via Edge Function
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          await fetch(`https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/ingest-files`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              filePath: userSpecificPath,
-              userId: user.id
-            })
-          });
+          const { data: insertedDocs, error: insertError } = await supabase
+            .from('documents')
+            .insert([
+              {
+                user_id: user.id,
+                file_name: file.name,
+                file_type: file.type,
+                file_size: file.size,
+                storage_path: userSpecificPath,
+                processing_status: 'pending'
+              }
+            ])
+            .select('id')
+            .single();
+
+          if (insertError) {
+            console.error('Error inserting document record:', insertError);
+            toast({
+              title: 'Processing may be delayed',
+              description: 'We could not enqueue this file for background processing. You can retry later.',
+              variant: 'destructive'
+            });
+          } else if (insertedDocs?.id) {
+            // Immediately call Edge Function to process this document via Supabase SDK
+            try {
+              await supabase.functions.invoke('process-documents', {
+                body: {
+                  document_id: insertedDocs.id,
+                  user_id: user.id,
+                  file_name: file.name,
+                  file_type: file.type,
+                  file_size: file.size,
+                  storage_path: userSpecificPath
+                }
+              });
+            } catch (processErr) {
+              console.log('Process-documents call failed (will remain pending):', processErr);
+            }
+          }
         }
-      } catch (ingestionError) {
-        console.log('Ingestion triggered (may process in background):', ingestionError);
+      } catch (enqueueError) {
+        console.log('Background processing enqueue failed:', enqueueError);
       }
 
       toast({

@@ -37,17 +37,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
   const documentInputRef = useRef<HTMLInputElement>(null);
   const maxLength = 3000;
   
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    const imageFiles = files.filter(file => file.type.startsWith('image/'));
-    
-    if (onImagesChange) {
-      onImagesChange([...images, ...imageFiles]);
-    }
-  };
-
   const handleDocumentUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
+    const imageFiles = files.filter(file => file.type.startsWith('image/'));
     const documentFiles = files.filter(file => 
       file.type === 'application/pdf' || 
       file.type === 'text/plain' || 
@@ -59,13 +51,16 @@ const ChatInput: React.FC<ChatInputProps> = ({
       file.name.endsWith('.docx')
     );
     
+    if (onImagesChange && imageFiles.length > 0) {
+      onImagesChange([...images, ...imageFiles]);
+    }
     if (onDocumentsChange) {
       onDocumentsChange([...documents, ...documentFiles]);
     }
   };
 
   const handleAttachClick = () => {
-    fileInputRef.current?.click();
+    documentInputRef.current?.click();
   };
 
   const handleDocumentAttachClick = () => {
@@ -107,7 +102,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
               value={message}
               onChange={(e) => onMessageChange(e.target.value)}
               onKeyDown={onKeyPress}
-              placeholder="Ask me anything about your uploaded documents..."
+              placeholder="Summarize the latest"
               className="w-full bg-transparent border-0 outline-none text-gray-900 placeholder-gray-500 text-base resize-none min-h-[48px] max-h-[200px] pr-12 pb-1"
               style={{ fontFamily: 'inherit' }}
             />
@@ -121,47 +116,40 @@ const ChatInput: React.FC<ChatInputProps> = ({
               <Send className="w-5 h-5" />
             </button>
 
-            {/* Action Buttons - Positioned at bottom corner of input */}
-            <div className="absolute bottom-2 left-3 flex items-center space-x-3">
-              <button
-                onClick={handleAttachClick}
-                className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
-                title="Attach images"
-              >
-                <Paperclip className="w-3.5 h-3.5" />
-                <span className="text-xs">Images</span>
-              </button>
+            {/* Toolbar moved inside the bordered container */}
+            <div className="mt-2 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={handleAttachClick}
+                  className="flex items-center gap-2 text-gray-700 hover:text-gray-900"
+                  aria-label="Attach files"
+                >
+                  <Paperclip className="w-4 h-4" />
+                  <span className="text-sm">Attach</span>
+                </button>
 
-              <button
-                onClick={handleDocumentAttachClick}
-                className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
-                title="Attach documents"
-              >
-                <FileUp className="w-3.5 h-3.5" />
-                <span className="text-xs">Documents</span>
-              </button>
+                <button
+                  onClick={handleVoiceMessage}
+                  className="flex items-center gap-2 text-gray-700 hover:text-gray-900"
+                  aria-label="Voice message"
+                >
+                  <Mic className="w-4 h-4" />
+                  <span className="text-sm">Voice Message</span>
+                </button>
 
-              <button
-                onClick={handleVoiceMessage}
-                className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
-              >
-                <Mic className="w-3.5 h-3.5" />
-                <span className="text-xs">Voice</span>
-              </button>
-
-              <button
-                onClick={handleBrowsePrompts}
-                className="flex items-center space-x-1.5 text-gray-600 hover:text-gray-800 transition-colors"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span className="text-xs">Prompts</span>
-              </button>
+                <button
+                  onClick={handleBrowsePrompts}
+                  className="flex items-center gap-2 text-gray-700 hover:text-gray-900"
+                  aria-label="Browse prompts"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span className="text-sm">Browse Prompts</span>
+                </button>
+              </div>
+              <div className="text-xs text-gray-500">
+                {message.length}/{maxLength}
+              </div>
             </div>
-          </div>
-
-          {/* Character Count */}
-          <div className="absolute bottom-1 right-4 text-xs text-gray-400">
-            {message.length}/{maxLength}
           </div>
         </div>
 
@@ -217,19 +205,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
         {/* Hidden File Inputs */}
         <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept="image/*"
-          onChange={handleFileUpload}
-          className="hidden"
-        />
-        
-        <input
           ref={documentInputRef}
           type="file"
           multiple
-          accept=".pdf,.txt,.doc,.docx,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept="image/*,.pdf,.txt,.doc,.docx,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           onChange={handleDocumentUpload}
           className="hidden"
         />
