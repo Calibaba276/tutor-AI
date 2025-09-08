@@ -185,10 +185,10 @@ export class AIService {
     
     let response: string;
     let documentContext: DocumentContext[] = [];
-    
-    // Search uploaded documents if enabled and no local documents provided
+
+    // Build document context via signed URLs if enabled and no local documents provided
     if (useUploadedDocuments && documents.length === 0) {
-      documentContext = await this.searchUploadedDocuments(message);
+      documentContext = await this.getSignedUrlDocumentContext();
     }
     
     switch (inputType) {
@@ -231,35 +231,87 @@ export class AIService {
     }
   }
 
+  // Build document context by generating signed URLs for user's uploaded files
+  private static async getSignedUrlDocumentContext(): Promise<DocumentContext[]> {
+    try {
+      const { data: userData, error: authError } = await supabase.auth.getUser();
+      if (authError) {
+        console.error('Error getting user for signed URL context:', authError);
+        return [];
+      }
+
+      const userId = userData.user?.id;
+      if (!userId) return [];
+
+      // List files under the user's folder
+      const { data: files, error: listError } = await supabase.storage
+        .from('uploadedfiles')
+        .list(userId, { limit: 100, offset: 0 });
+
+      if (listError || !files || files.length === 0) return [];
+
+      // For now, only fetch text-like files via signed URL for context
+      const textLikeExtensions = ['.txt', '.md', '.markdown'];
+
+      const contexts: DocumentContext[] = [];
+
+      for (const file of files) {
+        const lowerName = file.name.toLowerCase();
+        const isTextLike = textLikeExtensions.some(ext => lowerName.endsWith(ext));
+        if (!isTextLike) continue;
+
+        const path = `${userId}/${file.name}`;
+        const { data: signedData, error: signErr } = await supabase.storage
+          .from('uploadedfiles')
+          .createSignedUrl(path, 3600);
+
+        if (signErr || !signedData?.signedUrl) continue;
+
+        try {
+          const res = await fetch(signedData.signedUrl);
+          if (!res.ok) continue;
+          const content = await res.text();
+          contexts.push({ name: file.name, content, type: 'signed_url' });
+        } catch (fetchErr) {
+          console.error('Failed to fetch via signed URL:', fetchErr);
+        }
+      }
+
+      return contexts;
+    } catch (error) {
+      console.error('Error building signed URL document context:', error);
+      return [];
+    }
+  }
+
   // Method to search uploaded documents and get relevant context
   static async searchUploadedDocuments(query: string): Promise<DocumentContext[]> {
     try {
-      const response = await fetch('https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/search-files', {
+      const response = await fetch('https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/search-chunks', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          query: query,
-          limit: 5
+          query,
+          top_k: 5
         })
       });
 
       if (!response.ok) {
-        throw new Error('Failed to search documents');
+        throw new Error('Failed to search chunks');
       }
 
-      const { chunks } = await response.json();
-      
-      // Convert chunks to DocumentContext format
-      return chunks.map((chunk: any) => ({
-        name: chunk.documents?.title || 'Unknown Document',
-        content: chunk.content,
-        type: 'search_result'
+      const { results } = await response.json();
+
+      return (results || []).map((r: any) => ({
+        name: r.storage_path || 'Document chunk',
+        content: r.content,
+        type: 'retrieval_result'
       }));
     } catch (error) {
-      console.error('Error searching uploaded documents:', error);
+      console.error('Error searching chunks:', error);
       return [];
     }
   }

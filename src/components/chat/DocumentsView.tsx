@@ -164,20 +164,18 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
 
         setDocuments(prev => [...prev, newDoc]);
 
-        // After successful upload, trigger ingestion
+        // After successful upload, trigger processing via Edge Function (consistent with UploadStep)
         try {
           const { data: { user } } = await supabase.auth.getUser();
           if (user) {
-            await fetch(`https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/ingest-files`, {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                filePath: userSpecificPath,
-                userId: user.id
-              })
+            await supabase.functions.invoke('process-documents', {
+              body: {
+                user_id: user.id,
+                file_name: file.name,
+                file_type: file.type,
+                file_size: file.size,
+                storage_path: userSpecificPath
+              }
             });
           }
         } catch (ingestionError) {
