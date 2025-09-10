@@ -174,52 +174,65 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
         )
       );
 
-      // After successful upload, insert a document record and trigger background processing via Edge Function
+      // Trigger background processing directly via Edge Function (no documents table dependency)
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          const { data: insertedDocs, error: insertError } = await supabase
-            .from('documents')
-            .insert([
-              {
-                user_id: user.id,
-                file_name: file.name,
-                file_type: file.type,
-                file_size: file.size,
-                storage_path: userSpecificPath,
-                processing_status: 'pending'
-              }
-            ])
-            .select('id')
-            .single();
-
-          if (insertError) {
-            console.error('Error inserting document record:', insertError);
+          // Fetch a fresh JWT and pass it explicitly to the Edge Function
+          const { data: sessionData, error: sessErr } = await supabase.auth.getSession();
+          const accessToken = sessionData?.session?.access_token;
+          if (sessErr || !accessToken) {
+            console.error('No access token for function call:', sessErr);
             toast({
-              title: 'Processing may be delayed',
-              description: 'We could not enqueue this file for background processing. You can retry later.',
+              title: 'Processing failed',
+              description: 'Missing auth token.',
               variant: 'destructive'
             });
-          } else if (insertedDocs?.id) {
-            // Immediately call Edge Function to process this document via Supabase SDK
-            try {
-              await supabase.functions.invoke('process-documents', {
-                body: {
-                  document_id: insertedDocs.id,
-                  user_id: user.id,
-                  file_name: file.name,
-                  file_type: file.type,
-                  file_size: file.size,
-                  storage_path: userSpecificPath
-                }
-              });
-            } catch (processErr) {
-              console.log('Process-documents call failed (will remain pending):', processErr);
+            return;
+          }
+
+          const payload = {
+            user_id: user.id,
+            file_name: file.name,
+            file_type: file.type,
+            file_size: file.size,
+            storage_path: userSpecificPath
+          };
+
+          const { data: fnData, error: fnError } = await supabase.functions.invoke('process-documents', {
+            body: payload,
+            headers: {
+              Authorization: `Bearer ${accessToken}`
             }
+          });
+
+          if (fnError) {
+            // Try to read raw error body from the function for better diagnostics
+            // @ts-ignore - supabase-js exposes context on FunctionsHttpError
+            const raw = await fnError?.context?.text?.();
+            if (raw) console.error('process-documents raw error:', raw);
+            console.error('process-documents error:', fnError);
+            toast({
+              title: 'Processing failed',
+              description: typeof fnError.message === 'string' ? fnError.message : 'Edge function returned an error.',
+              variant: 'destructive'
+            });
+          } else if (fnData?.error) {
+            console.error('process-documents returned error:', fnData.error);
+            toast({
+              title: 'Processing failed',
+              description: String(fnData.error),
+              variant: 'destructive'
+            });
           }
         }
-      } catch (enqueueError) {
-        console.log('Background processing enqueue failed:', enqueueError);
+      } catch (processErr: any) {
+        console.log('Process-documents call failed:', processErr);
+        toast({
+          title: 'Processing failed',
+          description: processErr?.message || 'Could not start background processing.',
+          variant: 'destructive'
+        });
       }
 
       toast({
