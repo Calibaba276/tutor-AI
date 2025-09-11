@@ -297,27 +297,22 @@ export class AIService {
         }
       }
 
-      const response = await fetch('https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/search-chunks', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          query,
-          user_id: userId,
-          top_k: 5
-        })
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+
+      const { data, error } = await supabase.functions.invoke('search-chunks', {
+        body: { query, top_k: 5 },
+        headers: { Authorization: `Bearer ${token}` }
       });
 
-      if (!response.ok) {
-        console.error('Search chunks failed:', response.status, await response.text());
+      if (error) {
+        console.error('Search chunks failed:', error);
         throw new Error('Failed to search chunks');
       }
 
-      const { results } = await response.json();
+      const results = (data as any)?.results || [];
 
-      return (results || []).map((r: any) => ({
+      return (results).map((r: any) => ({
         name: r.file_name || r.storage_path || 'Document chunk',
         content: r.content,
         type: 'retrieval_result'
