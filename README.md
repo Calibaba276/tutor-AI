@@ -1,4 +1,4 @@
-# tutor-AI - MADE WITH LOVABLE
+# tutor-AI - MADE WITH LOVABLE AND A HUMAN
 
 ## Project info
 
