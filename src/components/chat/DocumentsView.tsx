@@ -168,15 +168,32 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
         try {
           const { data: { user } } = await supabase.auth.getUser();
           if (user) {
-            await supabase.functions.invoke('process-documents', {
-              body: {
+            const { data: sessionData, error: sessErr } = await supabase.auth.getSession();
+            const accessToken = sessionData?.session?.access_token;
+            if (sessErr || !accessToken) {
+              console.error('No access token for function call:', sessErr);
+            } else {
+              const payload = {
                 user_id: user.id,
                 file_name: file.name,
                 file_type: file.type,
                 file_size: file.size,
                 storage_path: userSpecificPath
+              };
+
+              const { data: fnData, error: fnError } = await supabase.functions.invoke('process-documents', {
+                body: payload,
+                headers: {
+                  Authorization: `Bearer ${accessToken}`
+                }
+              });
+
+              if (fnError) {
+                try {
+                  console.error('process-documents function error:', fnError);
+                } catch {}
               }
-            });
+            }
           }
         } catch (ingestionError) {
           console.log('Ingestion triggered (may process in background):', ingestionError);

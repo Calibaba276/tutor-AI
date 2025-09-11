@@ -186,9 +186,9 @@ export class AIService {
     let response: string;
     let documentContext: DocumentContext[] = [];
 
-    // Build document context via signed URLs if enabled and no local documents provided
+    // Build document context via search if enabled and no local documents provided
     if (useUploadedDocuments && documents.length === 0) {
-      documentContext = await this.getSignedUrlDocumentContext();
+      documentContext = await this.searchUploadedDocuments(message);
     }
     
     switch (inputType) {
@@ -285,8 +285,18 @@ export class AIService {
   }
 
   // Method to search uploaded documents and get relevant context
-  static async searchUploadedDocuments(query: string): Promise<DocumentContext[]> {
+  static async searchUploadedDocuments(query: string, userId?: string): Promise<DocumentContext[]> {
     try {
+      // Get user ID if not provided
+      if (!userId) {
+        const { data: { user } } = await supabase.auth.getUser();
+        userId = user?.id;
+        if (!userId) {
+          console.error('No user ID available for search');
+          return [];
+        }
+      }
+
       const response = await fetch('https://pwkpxcvuxqrloyiyvfjj.supabase.co/functions/v1/search-chunks', {
         method: 'POST',
         headers: {
@@ -295,18 +305,20 @@ export class AIService {
         },
         body: JSON.stringify({
           query,
+          user_id: userId,
           top_k: 5
         })
       });
 
       if (!response.ok) {
+        console.error('Search chunks failed:', response.status, await response.text());
         throw new Error('Failed to search chunks');
       }
 
       const { results } = await response.json();
 
       return (results || []).map((r: any) => ({
-        name: r.storage_path || 'Document chunk',
+        name: r.file_name || r.storage_path || 'Document chunk',
         content: r.content,
         type: 'retrieval_result'
       }));
