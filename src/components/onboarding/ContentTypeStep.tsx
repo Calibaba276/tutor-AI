@@ -24,7 +24,11 @@ const ContentTypeStep = ({ contentType, onContentTypeChange, onBack, onNext }: C
         </div>
       </div>
       
-      <div className="grid grid-cols-2 gap-4">
+      <RadioGroup 
+        value={contentType} 
+        onValueChange={onContentTypeChange}
+        className="grid grid-cols-2 gap-4"
+      >
         {[
           { value: 'videos', icon: Video, title: 'Videos', desc: 'YouTube, lectures', color: 'red' },
           { value: 'pdfs', icon: FileText, title: 'Documents', desc: 'PDFs, textbooks', color: 'blue' },
@@ -50,13 +54,7 @@ const ContentTypeStep = ({ contentType, onContentTypeChange, onBack, onNext }: C
             </Label>
           </div>
         ))}
-      </div>
-
-      <RadioGroup 
-        value={contentType} 
-        onValueChange={onContentTypeChange}
-        className="sr-only"
-      />
+      </RadioGroup>
 
       <div className="flex flex-row justify-center items-center gap-12 mt-12">
         <button

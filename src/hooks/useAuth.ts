@@ -135,7 +135,7 @@ export const useAuth = () => {
         isLoading: false,
         error: null,
       });
-      navigate('/login');
+      navigate('/');
     } catch (error) {
       console.error('Error during sign out:', error);
     }

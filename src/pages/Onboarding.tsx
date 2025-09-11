@@ -4,12 +4,15 @@ import { useNavigate } from 'react-router-dom';
 import WelcomeStep from '@/components/onboarding/WelcomeStep';
 import NameStep from '@/components/onboarding/NameStep';
 import EducationStep from '@/components/onboarding/EducationStep';
+import ContentTypeStep from '@/components/onboarding/ContentTypeStep';
+import SubjectStep from '@/components/onboarding/SubjectStep';
 import LoadingStep from '@/components/onboarding/LoadingStep';
 import UploadStep from '@/components/onboarding/UploadStep';
 import LearningGoalsStep from '@/components/onboarding/LearningGoalsStep';
 import ReadyToLearnStep from '@/components/onboarding/ReadyToLearnStep';
 import OnboardingHeader from '@/components/onboarding/OnboardingHeader';
 import supabase from '@/lib/supaClient';
+import { saveUserOnboarding } from '@/lib/onboardingRepo';
 
 export interface OnboardingData {
   name: string;
@@ -35,7 +38,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     learningGoals: ''
   });
 
-  const totalSteps = 6; // Welcome, Name, Education, Loading, Upload, Goals, Ready
+  const totalSteps = 9; // Welcome, Name, Education, ContentType, Subject, Loading, Upload, Goals, Ready
 
   // Check if user has already completed onboarding and handle Google OAuth data
   useEffect(() => {
@@ -107,6 +110,16 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     const finalData = { ...formData, uploadMethod };
     
     try {
+      // Save structured onboarding into Supabase table
+      await saveUserOnboarding({
+        name: finalData.name,
+        educationLevel: finalData.educationLevel,
+        contentType: finalData.contentType,
+        subjectFocus: finalData.subjectFocus,
+        learningGoals: finalData.learningGoals,
+        uploadMethod: finalData.uploadMethod
+      });
+
       // Save onboarding completion status to user metadata
       const { data: { user }, error } = await supabase.auth.getUser();
       
@@ -135,10 +148,12 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
       case 1: return true;
       case 2: return formData.name.trim() !== '';
       case 3: return formData.educationLevel !== '';
-      case 4: return true; // Loading step
-      case 5: return true; // Upload step
-      case 6: return formData.learningGoals.trim() !== '';
-      case 7: return true; // Ready to learn step
+      case 4: return formData.contentType !== '';
+      case 5: return formData.subjectFocus.trim() !== '';
+      case 6: return true; // Loading step
+      case 7: return true; // Upload step
+      case 8: return formData.learningGoals.trim() !== '';
+      case 9: return true; // Ready to learn step
       default: return false;
     }
   };
@@ -166,15 +181,33 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
           />
         );
       case 4:
-        return <LoadingStep onComplete={handleNext} />;
+        return (
+          <ContentTypeStep
+            contentType={formData.contentType}
+            onContentTypeChange={(type) => updateFormData('contentType', type)}
+            onBack={handleBack}
+            onNext={handleNext}
+          />
+        );
       case 5:
+        return (
+          <SubjectStep
+            subjectFocus={formData.subjectFocus}
+            onSubjectFocusChange={(subject) => updateFormData('subjectFocus', subject)}
+            onBack={handleBack}
+            onComplete={handleNext}
+          />
+        );
+      case 6:
+        return <LoadingStep onComplete={handleNext} />;
+      case 7:
         return (
           <UploadStep
             onBack={handleBack}
             onNext={handleNext}
           />
         );
-      case 6:
+      case 8:
         return (
           <LearningGoalsStep
             learningGoals={formData.learningGoals}
@@ -183,7 +216,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
             onNext={handleNext}
           />
         );
-      case 7:
+      case 9:
         return (
           <ReadyToLearnStep
             onBack={handleBack}
@@ -197,7 +230,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
 
   return (
     <div className="min-h-screen bg-background">
-      {step !== 4 && <OnboardingHeader step={step} totalSteps={totalSteps} />}
+      {step !== 6 && <OnboardingHeader step={step} totalSteps={totalSteps} />}
 
       <div className="flex-1 flex items-center justify-center px-6 py-12">
         <div className="w-full">
