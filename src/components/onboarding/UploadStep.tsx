@@ -1,5 +1,4 @@
 import supabase from '@/lib/supaClient';
-import genAI from '@/lib/geminiCall'
 import { v4 as uuidv4 } from 'uuid';
 import React, { useEffect, useState, useRef } from 'react';
 import { Upload, X, FileText, Trash2, Image } from 'lucide-react';
@@ -9,15 +8,15 @@ import { useToast } from '@/hooks/use-toast';
 interface UploadStepProps {
   onBack: () => void;
   onNext: () => void;
+  uploadedFiles: any[];
+  setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
 }
 
-const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
+const UploadStep = ({ onBack, onNext, uploadedFiles, setUploadedFiles }: UploadStepProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const sessionFolderId = uuidv4(); // Generate single folder ID for this session
 
   // Check authentication status
   useEffect(() => {
@@ -427,22 +426,7 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
           </div>
         ))}
       </div>
-      )}
-
-      {/* Ready to Chat Section */}
-      {uploadedFiles.length > 0 && uploadedFiles.every(file => file.status === 'completed') && (
-        <div className="mt-8 p-6 bg-green-50 border border-green-200 rounded-lg text-center">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-semibold text-green-900 mb-2">Ready to Chat!</h3>
-          <p className="text-green-700 mb-4">
-            Your files have been uploaded successfully. You can now start chatting with your AI tutor about these materials!
-          </p>
-        </div>
-      )}
+      )}  
 
       <div className="flex justify-center items-center mt-12 space-x-4">
         {(() => {
@@ -474,22 +458,6 @@ const UploadStep = ({ onBack, onNext }: UploadStepProps) => {
               >
                 Continue
               </button>
-              
-              {isEnabled && (
-                <button
-                  onClick={() => window.location.href = '/chat'}
-                  className="h-12 w-40 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 bg-blue-600 hover:bg-blue-700 text-white"
-                  tabIndex={0}
-                  aria-label="Start Chat"
-                  onKeyDown={e => { 
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      window.location.href = '/chat';
-                    }
-                  }}
-                >
-                  Start Chat
-                </button>
-              )}
             </>
           );
         })()}

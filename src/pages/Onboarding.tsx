@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import WelcomeStep from '@/components/onboarding/WelcomeStep';
@@ -37,6 +36,8 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
     subjectFocus: '',
     learningGoals: ''
   });
+  // Persist uploaded files across steps so they remain when navigating back
+  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
 
   const totalSteps = 9; // Welcome, Name, Education, ContentType, Subject, Loading, Upload, Goals, Ready
 
@@ -205,6 +206,8 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
           <UploadStep
             onBack={handleBack}
             onNext={handleNext}
+            uploadedFiles={uploadedFiles}
+            setUploadedFiles={setUploadedFiles}
           />
         );
       case 8:
