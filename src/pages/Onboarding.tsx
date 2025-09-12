@@ -200,7 +200,14 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
           />
         );
       case 6:
-        return <LoadingStep onComplete={handleNext} />;
+        return (
+          <LoadingStep
+            onComplete={handleNext}
+            // show the previous step number in header while loading
+            step={Math.max(1, step - 1)}
+            totalSteps={totalSteps}
+          />
+        );
       case 7:
         return (
           <UploadStep

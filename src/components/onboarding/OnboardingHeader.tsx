@@ -5,12 +5,13 @@ import { Check, Circle } from 'lucide-react';
 interface OnboardingHeaderProps {
   step: number;
   totalSteps: number;
+  dense?: boolean; // reduce top/bottom padding when true
 }
 
-const OnboardingHeader = ({ step, totalSteps }: OnboardingHeaderProps) => {
+const OnboardingHeader = ({ step, totalSteps, dense = false }: OnboardingHeaderProps) => {
   return (
     <div className="sticky top-0 bg-background/80 backdrop-blur-sm border-b border-border z-10">
-      <div className="max-w-2xl mx-auto px-6 py-8">
+      <div className={`max-w-2xl mx-auto px-6 ${dense ? 'py-4' : 'py-8'}`}>
         {/* Step-based progress indicator */}
         <div className="flex items-center justify-center">
           {Array.from({ length: totalSteps }, (_, index) => {

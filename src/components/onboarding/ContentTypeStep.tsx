@@ -12,6 +12,12 @@ interface ContentTypeStepProps {
 }
 
 const ContentTypeStep = ({ contentType, onContentTypeChange, onBack, onNext }: ContentTypeStepProps) => {
+  const COLOR_MAP: Record<string, { bg: string; text: string; border: string; hoverBorder: string; hoverBg: string }> = {
+    red:    { bg: 'bg-red-50',    text: 'text-red-600',    border: 'border-red-600',    hoverBorder: 'hover:border-red-600',    hoverBg: 'hover:bg-red-50' },
+    blue:   { bg: 'bg-blue-50',   text: 'text-blue-600',   border: 'border-blue-600',   hoverBorder: 'hover:border-blue-600',   hoverBg: 'hover:bg-blue-50' },
+    green:  { bg: 'bg-green-50',  text: 'text-green-600',  border: 'border-green-600',  hoverBorder: 'hover:border-green-600',  hoverBg: 'hover:bg-green-50' },
+    purple: { bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-600', hoverBorder: 'hover:border-purple-600', hoverBg: 'hover:bg-purple-50' },
+  };
   return (
     <div className="max-w-2xl mx-auto space-y-8">
       <div className="text-center space-y-4">
@@ -33,24 +39,29 @@ const ContentTypeStep = ({ contentType, onContentTypeChange, onBack, onNext }: C
           { value: 'videos', icon: Video, title: 'Videos', desc: 'YouTube, lectures', color: 'red' },
           { value: 'pdfs', icon: FileText, title: 'Documents', desc: 'PDFs, textbooks', color: 'blue' },
           { value: 'text', icon: MessageSquare, title: 'Articles', desc: 'Web content, notes', color: 'green' },
-          { value: 'all', icon: ImageIcon, title: 'Everything', desc: 'I\'m flexible', color: 'purple' }
+          { value: 'all', icon: ImageIcon, title: 'Everything', desc: "I'm flexible", color: 'purple' }
         ].map((option) => (
           <div key={option.value} className="flex flex-col">
             <RadioGroupItem value={option.value} id={option.value} className="sr-only" />
             <Label htmlFor={option.value} className="cursor-pointer">
-              <div className={`p-6 border-2 rounded-xl transition-all text-center space-y-3 h-full ${
-                contentType === option.value 
-                  ? 'border-primary bg-primary/5 shadow-sm' 
-                  : 'border-border hover:border-primary/50 hover:bg-primary/5'
-              }`}>
-                <div className={`w-10 h-10 bg-${option.color}-100 rounded-lg flex items-center justify-center mx-auto`}>
-                  <option.icon className={`w-5 h-5 text-${option.color}-600`} />
-                </div>
-                <div>
-                  <div className="font-semibold">{option.title}</div>
-                  <div className="text-sm text-muted-foreground">{option.desc}</div>
-                </div>
-              </div>
+              {(() => {
+                const c = COLOR_MAP[option.color];
+                const selected = contentType === option.value;
+                const containerClass = `p-6 border-2 rounded-xl transition-all text-center space-y-3 h-full ${
+                  selected ? `${c.border} ${c.bg} shadow-sm` : `border-border ${c.hoverBorder} ${c.hoverBg}`
+                }`;
+                return (
+                  <div className={containerClass}>
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center mx-auto ${c.bg}`}>
+                      <option.icon className={`w-5 h-5 ${c.text}`} />
+                    </div>
+                    <div>
+                      <div className="font-semibold">{option.title}</div>
+                      <div className="text-sm text-muted-foreground">{option.desc}</div>
+                    </div>
+                  </div>
+                );
+              })()}
             </Label>
           </div>
         ))}

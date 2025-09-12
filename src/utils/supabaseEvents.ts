@@ -26,14 +26,14 @@ export const isEventSupported = (event: string): boolean => {
     AUTH_EVENTS.SIGNED_OUT,
     AUTH_EVENTS.USER_UPDATED,
     AUTH_EVENTS.INITIAL_SESSION,
-  ];
-  
-  return coreEvents.includes(event as AuthEvent);
+  ] as const;
+  // Compare as strings to avoid union type narrowing issues
+  return (coreEvents as readonly string[]).includes(event);
 };
 
 // Safe event handler that only handles supported events
 export const createSafeAuthEventHandler = (
-  onTokenRefreshed?: () => void,
+  onTokenRefreshed?: (session: any) => void,
   onTokenRefreshFailed?: () => void,
   onSignedIn?: (session: any) => void,
   onSignedOut?: () => void,
@@ -45,11 +45,12 @@ export const createSafeAuthEventHandler = (
     
     switch (event) {
       case AUTH_EVENTS.TOKEN_REFRESHED:
-        if (onTokenRefreshed) {
-          onTokenRefreshed();
-        } else {
-          console.log('Token refreshed successfully');
-        }
+        onTokenRefreshed?.(session);
+        if (!onTokenRefreshed) console.log('Token refreshed successfully');
+        break;
+      case AUTH_EVENTS.TOKEN_REFRESHED_FAILED:
+        onTokenRefreshFailed?.();
+        if (!onTokenRefreshFailed) console.log('Token refresh failed');
         break;
         
       case AUTH_EVENTS.SIGNED_IN:
@@ -101,14 +102,7 @@ export const onAuthStateChange = (
   }
 ) => {
   try {
-    const { data: { subscription }, error } = supabase.auth.onAuthStateChange(callback);
-    
-    if (error) {
-      console.error('Error setting up auth listener:', error);
-      options?.onError?.(error);
-      return null;
-    }
-    
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(callback);
     return subscription;
   } catch (error) {
     console.error('Unexpected error setting up auth listener:', error);
