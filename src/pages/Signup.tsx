@@ -129,7 +129,7 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center p-2">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center">
       <div className="w-full max-w-md">
         {/* Back button */}
         <Button
@@ -143,8 +143,8 @@ const Signup = () => {
 
         {/* Logo */}
         <div className="text-center mb-4">
-          <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-2">
-            <span className="text-xl">🧠</span>
+          <div>
+            <img src='../src/images/tutor-ai.png' alt="Logo" className="h-24 w-24 flex items-center justify-center mx-auto" />
           </div>
           <h1 className="text-xl font-bold text-gray-900">
             Create Account
@@ -155,8 +155,8 @@ const Signup = () => {
         </div>
 
         {/* Social Login Buttons */}
-        <div className="space-y-2 mb-4">
-                     <Button
+        <div className="space-y-2 mb-3">
+            <Button
              variant="outline"
              disabled={isLoading}
              className="w-full h-10 bg-white border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -173,7 +173,7 @@ const Signup = () => {
         </div>
 
         {/* Divider */}
-        <div className="relative mb-4">
+        <div className="relative">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-gray-200"></div>
           </div>
@@ -255,13 +255,12 @@ const Signup = () => {
                 placeholder="••••••••"
                 required
               />
-                             <button
-                 type="button"
-                 onClick={() => setShowPassword(!showPassword)}
-                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-               >
+              <button type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-               </button>
+              </button>
              </div>
              {passwordStrength && (
                <div className="flex items-center space-x-2 text-xs">
@@ -312,17 +311,14 @@ const Signup = () => {
              )}
            </div>
 
-                     <Button
-             type="submit"
-             disabled={isLoading}
-             className="w-full h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-           >
+            <Button type="submit"
+            disabled={isLoading}
+            className="w-full h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
              {isLoading ? 'Creating Account...' : 'Create Account'}
            </Button>
         </form>
-
         {/* Switch to Sign In */}
-        <div className="text-center mt-4">
+        <div className="text-center mt-2">
           <span className="text-sm text-gray-600">
             Already have an account?
           </span>{' '}
