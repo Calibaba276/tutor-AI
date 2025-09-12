@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import supabase from '@/lib/supaClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,25 @@ const Signup = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState('');
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  // If user is already signed in (e.g., returned from Google), route based on onboarding status
+  useEffect(() => {
+    const checkSessionAndRedirect = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+
+        const { data: userData } = await supabase.auth.getUser();
+        const completed = !!userData.user?.user_metadata?.onboarding_completed;
+        navigate(completed ? '/chat' : '/onboarding');
+      } catch (e) {
+        // No-op; allow normal signup flow
+        console.error('Signup session check failed:', e);
+      }
+    };
+
+    checkSessionAndRedirect();
+  }, [navigate]);
 
   function handleChange(event){
     const { name, value } = event.target;

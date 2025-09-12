@@ -32,6 +32,9 @@ const Login = () => {
         }
 
         if (session) {
+          // Fetch user to check onboarding status
+          const { data: userData } = await supabase.auth.getUser();
+          const completed = !!userData.user?.user_metadata?.onboarding_completed;
           // Check if token is expired or about to expire (within 5 minutes)
           const expiresAt = session.expires_at;
           const now = Math.floor(Date.now() / 1000);
@@ -50,13 +53,13 @@ const Login = () => {
             }
 
             if (refreshData.session) {
-              // Successfully refreshed, redirect to onboarding
-              navigate('/onboarding');
+              // Successfully refreshed, redirect based on onboarding completion
+              navigate(completed ? '/chat' : '/onboarding');
               return;
             }
           } else if (expiresAt && (expiresAt - now) > fiveMinutes) {
-            // Token is still valid, redirect to onboarding
-            navigate('/onboarding');
+            // Token is still valid, redirect based on onboarding completion
+            navigate(completed ? '/chat' : '/onboarding');
             return;
           }
         }
@@ -135,7 +138,8 @@ const Login = () => {
         const now = Math.floor(Date.now() / 1000);
         
         if (expiresAt && expiresAt > now) {
-          navigate('/onboarding');
+          const completed = !!data.user.user_metadata?.onboarding_completed;
+          navigate(completed ? '/chat' : '/onboarding');
         } else {
           setError('Authentication failed. Please try again.');
         }
@@ -253,7 +257,7 @@ const Login = () => {
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
             </svg>
-            Sign up with Google
+            Login with Google
           </Button>
         </div>
 
