@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import supabase from '@/lib/supaClient';
+import { getValidSession } from '@/utils/authUtils';
 
 const Header = () => {
   const navigate = useNavigate();
@@ -19,25 +20,11 @@ const Header = () => {
     setIsLoading(true);
     
     try {
-      // Check if user is already logged in
-      const { data: { user }, error } = await supabase.auth.getUser();
-      
-      if (user && !error) {
-        // Check if user has completed onboarding
-        const hasOnboardingData = user.user_metadata?.onboarding_completed;
-        
-        if (hasOnboardingData) {
-          // User has completed onboarding, redirect to chat
-          console.log('User has completed onboarding, redirecting to chat');
-          navigate('/chat');
-        } else {
-          // User is logged in but hasn't completed onboarding
-          console.log('User is logged in but needs onboarding, redirecting to onboarding');
-          navigate('/onboarding');
-        }
+      const session = await getValidSession();
+      if (session?.user) {
+        const hasOnboardingData = session.user.user_metadata?.onboarding_completed;
+        navigate(hasOnboardingData ? '/chat' : '/onboarding');
       } else {
-        // User is not logged in, redirect to signup
-        console.log('User is not logged in, redirecting to signup');
         navigate('/signup');
       }
     } catch (error) {

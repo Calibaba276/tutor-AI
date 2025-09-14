@@ -18,59 +18,7 @@ const Login = () => {
     rememberMe: false
   });
 
-  // Check for existing session and handle JWT expiration
-  useEffect(() => {
-    const checkSession = async () => {
-      try {
-        const { data: { session }, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error('Session check error:', error);
-          // Clear any invalid session data
-          await supabase.auth.signOut();
-          return;
-        }
-
-        if (session) {
-          // Fetch user to check onboarding status
-          const { data: userData } = await supabase.auth.getUser();
-          const completed = !!userData.user?.user_metadata?.onboarding_completed;
-          // Check if token is expired or about to expire (within 5 minutes)
-          const expiresAt = session.expires_at;
-          const now = Math.floor(Date.now() / 1000);
-          const fiveMinutes = 5 * 60;
-
-          if (expiresAt && (expiresAt - now) < fiveMinutes) {
-            // Token is expired or about to expire, try to refresh
-            const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-            
-            if (refreshError) {
-              console.error('Token refresh failed:', refreshError);
-              // Clear expired session and redirect to login
-              await supabase.auth.signOut();
-              setError('Your session has expired. Please sign in again.');
-              return;
-            }
-
-            if (refreshData.session) {
-              // Successfully refreshed, redirect based on onboarding completion
-              navigate(completed ? '/chat' : '/onboarding');
-              return;
-            }
-          } else if (expiresAt && (expiresAt - now) > fiveMinutes) {
-            // Token is still valid, redirect based on onboarding completion
-            navigate(completed ? '/chat' : '/onboarding');
-            return;
-          }
-        }
-      } catch (error) {
-        console.error('Unexpected error during session check:', error);
-        await supabase.auth.signOut();
-      }
-    };
-
-    checkSession();
-  }, [navigate]);
+  // ProtectedRoute handles session gating; keep login page simple to avoid redirect loops
 
   // Set up auth state change listener for JWT expiration
   useEffect(() => {

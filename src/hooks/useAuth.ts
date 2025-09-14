@@ -97,7 +97,33 @@ export const useAuth = () => {
             return;
           }
         } else {
-          // Token is valid
+          // Token is valid — verify user still exists server-side
+          try {
+            const { data: userData, error: userError } = await supabase.auth.getUser();
+            if (userError || !userData?.user) {
+              await supabase.auth.signOut();
+              setAuthState({
+                user: null,
+                session: null,
+                isLoading: false,
+                error: 'Session invalid. Please sign in again.',
+              });
+              navigate('/login');
+              return;
+            }
+          } catch (e) {
+            await supabase.auth.signOut();
+            setAuthState({
+              user: null,
+              session: null,
+              isLoading: false,
+              error: 'Session invalid. Please sign in again.',
+            });
+            navigate('/login');
+            return;
+          }
+
+          // All good
           setAuthState({
             user: session.user,
             session,

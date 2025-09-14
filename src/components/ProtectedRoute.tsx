@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import logoPng from '@/images/tutor-ai.png';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { isTokenExpired } from '@/utils/authUtils';
@@ -33,12 +34,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   // Show loading state while checking authentication
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <span className="text-2xl">🧠</span>
-          </div>
-          <p className="text-gray-600">Loading...</p>
+          <img src={logoPng} alt="Tutor AI Logo" className="w-32 h-32 mx-auto animate-pulse" />
+          <p className="text-muted-foreground text-xl">Loading...</p>
         </div>
       </div>
     );
@@ -74,7 +73,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   // If user is authenticated but trying to access login/signup pages
   if (!requireAuth && user) {
-    return <Navigate to="/onboarding" replace />;
+    const completed = !!user?.user_metadata?.onboarding_completed;
+    return <Navigate to={completed ? "/chat" : "/onboarding"} replace />;
   }
 
   // Render children if authentication requirements are met

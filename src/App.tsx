@@ -10,11 +10,13 @@ import Chat from "./pages/Chat";
 import OnboardingPage from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 import { useState } from "react";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import type { OnboardingData } from "./pages/Onboarding";
 
 const queryClient = new QueryClient();
 
 const App = () => {
-  const handleOnboardingComplete = (data: any) => {
+  const handleOnboardingComplete = (data: OnboardingData) => {
     console.log('Onboarding completed with data:', data);
   };
 
@@ -26,10 +28,38 @@ const App = () => {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/onboarding" element={<OnboardingPage onComplete={handleOnboardingComplete} />} />
-            <Route path="/chat" element={<Chat />} />
+            <Route
+              path="/login"
+              element={
+                <ProtectedRoute requireAuth={false}>
+                  <Login />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/signup"
+              element={
+                <ProtectedRoute requireAuth={false}>
+                  <Signup />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/onboarding"
+              element={
+                <ProtectedRoute>
+                  <OnboardingPage onComplete={handleOnboardingComplete} />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/chat"
+              element={
+                <ProtectedRoute>
+                  <Chat />
+                </ProtectedRoute>
+              }
+            />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

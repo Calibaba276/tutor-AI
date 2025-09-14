@@ -16,8 +16,8 @@ const StartingMenu: React.FC<StartingMenuProps> = ({ items, onItemClick }) => {
   return (
     <div className="flex flex-col items-center justify-center h-full space-y-6">
       {/* Brain Icon */}
-      <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-3xl flex items-center justify-center shadow-lg">
-        <span className="text-3xl">🧠</span>
+      <div className="flex items-center justify-center shadow-lg">
+        <img src='../src/images/tutor-ai.png' alt="Logo" className="h-24 w-24 flex items-center justify-center mx-auto" />
       </div>
       
       {/* Main Heading */}

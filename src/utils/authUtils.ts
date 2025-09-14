@@ -68,12 +68,35 @@ export const getValidSession = async (): Promise<any | null> => {
       const refreshResult = await refreshToken();
       
       if (refreshResult.success) {
+        // After refresh, verify user exists server-side
+        try {
+          const { data: userData, error: userError } = await supabase.auth.getUser();
+          if (userError || !userData?.user) {
+            await supabase.auth.signOut();
+            return null;
+          }
+        } catch (e) {
+          await supabase.auth.signOut();
+          return null;
+        }
         return refreshResult.session;
       } else {
         // Refresh failed, sign out user
         await supabase.auth.signOut();
         return null;
       }
+    }
+
+    // Token is valid; still verify the user is valid (handles deleted accounts)
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData?.user) {
+        await supabase.auth.signOut();
+        return null;
+      }
+    } catch (e) {
+      await supabase.auth.signOut();
+      return null;
     }
 
     return session;

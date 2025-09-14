@@ -1,17 +1,18 @@
 
 import React, { useEffect, useState } from 'react';
-import OnboardingHeader from '@/components/onboarding/OnboardingHeader';
+import logoPng from '@/images/tutor-ai.png';
+import { AIService } from '@/lib/aiService';
+// Header is rendered by the parent Onboarding page for consistency across steps
 
 interface LoadingStepProps {
   onComplete: () => void;
-  step: number; // display the step the user was just on
-  totalSteps: number;
+  learningGoals: string;
 }
 
 // Change this value to control the speed (in milliseconds)
 const PERCENTAGE_ANIMATION_DURATION = 2500; // 2.5 seconds
 
-const LoadingStep = ({ onComplete, step, totalSteps }: LoadingStepProps) => {
+const LoadingStep = ({ onComplete, learningGoals }: LoadingStepProps) => {
   const [percentage, setPercentage] = useState(0);
 
   useEffect(() => {
@@ -34,18 +35,34 @@ const LoadingStep = ({ onComplete, step, totalSteps }: LoadingStepProps) => {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      onComplete();
-    }, PERCENTAGE_ANIMATION_DURATION); // use the same duration
-    return () => clearTimeout(timer);
-  }, [onComplete]);
+    let isCancelled = false;
+
+    const prepPromise = AIService
+      .searchUploadedDocuments(learningGoals || 'overview')
+      .catch(() => {
+        // Non-blocking: ignore errors, still allow progression after minimum duration
+      });
+    const delayPromise = new Promise<void>((resolve) => {
+      const t = setTimeout(() => resolve(), PERCENTAGE_ANIMATION_DURATION);
+      // Cleanup in case component unmounts early
+      return () => clearTimeout(t);
+    });
+
+    Promise.allSettled([prepPromise, delayPromise])
+      .then(() => {
+        if (!isCancelled) {
+          onComplete();
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [learningGoals, onComplete]);
 
   return (
-    <div className="min-h-screen">
-      {/* Keep header visible so user sees previous step context */}
-  <OnboardingHeader step={step} totalSteps={totalSteps} />
-
-      <div className="max-w-lg mx-auto flex flex-col items-center justify-center space-y-12 py-20">
+    <div className="w-full">
+      <div className="max-w-lg mx-auto flex flex-col items-center justify-center space-y-12 py-12">
         <div className="text-center space-y-6">
           <h2 className="text-3xl font-bold text-foreground animate-fade-in">
             Let's make a Space, shall we?

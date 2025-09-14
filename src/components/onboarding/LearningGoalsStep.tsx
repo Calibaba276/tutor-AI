@@ -10,8 +10,6 @@ interface LearningGoalsStepProps {
   onNext: () => void;
 }
 
-// Removed Gemini/Supabase chat session logic per request.
-
 const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNext }: LearningGoalsStepProps) => {
   const [learningContext, setLearningContext] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -21,8 +19,6 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
       alert("Please provide your learning goals/context.");
       return;
     }
-
-    // Kick off an edge function call via AIService to prepare document understanding
     setIsLoading(true);
     try {
       // Use the learning goals as a seed query to retrieve relevant context
@@ -58,7 +54,7 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
               className="min-h-[120px] resize-none border-2 focus:border-primary"
               autoFocus
             />
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground text-center">
               This helps me tailor my responses to your specific learning objectives.
             </p>
           </div>

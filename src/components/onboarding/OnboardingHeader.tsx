@@ -1,11 +1,10 @@
-
 import React from 'react';
 import { Check, Circle } from 'lucide-react';
 
 interface OnboardingHeaderProps {
   step: number;
   totalSteps: number;
-  dense?: boolean; // reduce top/bottom padding when true
+  dense?: boolean;
 }
 
 const OnboardingHeader = ({ step, totalSteps, dense = false }: OnboardingHeaderProps) => {

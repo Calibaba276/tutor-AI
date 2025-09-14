@@ -11,6 +11,7 @@ import LearningGoalsStep from '@/components/onboarding/LearningGoalsStep';
 import ReadyToLearnStep from '@/components/onboarding/ReadyToLearnStep';
 import OnboardingHeader from '@/components/onboarding/OnboardingHeader';
 import supabase from '@/lib/supaClient';
+import { getValidSession } from '@/utils/authUtils';
 import { saveUserOnboarding } from '@/lib/onboardingRepo';
 
 export interface OnboardingData {
@@ -38,22 +39,20 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
   });
   // Persist uploaded files across steps so they remain when navigating back
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
+  // Removed finalizing/loading after Ready; Ready goes straight to chat
 
-  const totalSteps = 9; // Welcome, Name, Education, ContentType, Subject, Loading, Upload, Goals, Ready
+  const totalSteps = 8; // Show 8 steps in header (Loading screens are transitional)
 
   // Check if user has already completed onboarding and handle Google OAuth data
   useEffect(() => {
     const checkOnboardingStatus = async () => {
       try {
-        const { data: { user }, error } = await supabase.auth.getUser();
+        // ProtectedRoute ensures auth; still verify session validity for metadata reads
+        const session = await getValidSession();
+        const user = session?.user;
+        if (!user) return; // ProtectedRoute will redirect if unauthenticated
         
-        if (!user || error) {
-          console.log('User not logged in, redirecting to login');
-          navigate('/login');
-          return; // Stop further execution
-        }
-        
-        if (user && !error) {
+  if (user) {
           // Check if user has onboarding data in user_metadata
           const hasOnboardingData = user.user_metadata?.onboarding_completed;
           
@@ -96,6 +95,11 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
   }, [navigate]);
 
   const handleNext = () => {
+    // Special case: move from Loading (step 8) to Ready (step 9)
+    if (step === 8) {
+      setStep(9);
+      return;
+    }
     if (step < totalSteps) {
       setStep(step + 1);
     }
@@ -151,9 +155,9 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
       case 3: return formData.educationLevel !== '';
       case 4: return formData.contentType !== '';
       case 5: return formData.subjectFocus.trim() !== '';
-      case 6: return true; // Loading step
-      case 7: return true; // Upload step
-      case 8: return formData.learningGoals.trim() !== '';
+      case 6: return true; // Upload step
+      case 7: return formData.learningGoals.trim() !== '';
+      case 8: return true; // Loading step
       case 9: return true; // Ready to learn step
       default: return false;
     }
@@ -201,15 +205,6 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
         );
       case 6:
         return (
-          <LoadingStep
-            onComplete={handleNext}
-            // show the previous step number in header while loading
-            step={Math.max(1, step - 1)}
-            totalSteps={totalSteps}
-          />
-        );
-      case 7:
-        return (
           <UploadStep
             onBack={handleBack}
             onNext={handleNext}
@@ -217,7 +212,7 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
             setUploadedFiles={setUploadedFiles}
           />
         );
-      case 8:
+      case 7:
         return (
           <LearningGoalsStep
             learningGoals={formData.learningGoals}
@@ -226,11 +221,13 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
             onNext={handleNext}
           />
         );
+      case 8:
+        return <LoadingStep onComplete={handleNext} learningGoals={formData.learningGoals} />;
       case 9:
         return (
           <ReadyToLearnStep
             onBack={handleBack}
-            onComplete={handleComplete}
+            onStart={() => handleComplete('chat')}
           />
         );
       default:
@@ -240,7 +237,12 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
 
   return (
     <div className="min-h-screen bg-background">
-      {step !== 6 && <OnboardingHeader step={step} totalSteps={totalSteps} />}
+      {(() => {
+        // Mark all steps as completed only when the main loading screen (step 8) is visible
+        const isLoadingVisible = step === 8;
+        const headerStep = isLoadingVisible ? totalSteps : step;
+        return <OnboardingHeader step={headerStep} totalSteps={totalSteps} />;
+      })()}
 
       <div className="flex-1 flex items-center justify-center px-6 py-12">
         <div className="w-full">

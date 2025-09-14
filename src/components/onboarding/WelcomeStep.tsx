@@ -12,11 +12,11 @@ const WelcomeStep = ({ onNext }: WelcomeStepProps) => {
   const handleBackToHome = () => navigate('/');
 
   return (
-    <div className="max-w-lg mx-auto text-center space-y-12 relative pb-16">
+    <div className="max-w-lg mx-auto text-center space-y-8 relative pb-16">
       <div className="space-y-8">
         <img src="../src/images/tutor-ai-no-name.png" alt="Tutor AI Logo" className="w-64 h-64 -mt-14 -mb-10 ml-32 flex" />
         
-        <div className="space-y-6">
+        <div className="space-y-4">
           <h1 className="text-4xl font-bold text-foreground">
             Welcome to tutor.<span className="text-blue-600">AI</span>
           </h1>

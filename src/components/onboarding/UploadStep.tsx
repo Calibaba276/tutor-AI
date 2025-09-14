@@ -428,35 +428,36 @@ const UploadStep = ({ onBack, onNext, uploadedFiles, setUploadedFiles }: UploadS
       </div>
       )}  
 
-      <div className="flex justify-center items-center mt-12 space-x-4">
+      <div className="flex flex-row justify-center items-center gap-12 mt-12">
         {(() => {
-          // Check if all uploaded files are completely finished uploading
-          const hasFiles = uploadedFiles.length > 0;
-          const allFilesCompleted = uploadedFiles.every(file => file.status === 'completed');
-          const withinLimit = uploadedFiles.length <= 5;
-          
-          // Button is only enabled when there are files AND all are completed AND within limit
-          const isEnabled = hasFiles && allFilesCompleted && withinLimit;
-          
+          const hasCompletedFile = uploadedFiles.some(file => file.status === 'completed');
+          const isEnabled = hasCompletedFile;
+
           return (
             <>
               <button
+                type="button"
+                onClick={onBack}
+                className="h-10 w-28 py-2 rounded-md bg-gradient-to-r from-gray-100 to-blue-50 hover:from-blue-100 hover:to-blue-200 text-blue-700 font-semibold text-base shadow-md transition-all flex items-center justify-center gap-2 border border-blue-200 hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                tabIndex={0}
+                aria-label="Back"
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onBack(); }}
+              >
+                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span className="tracking-wide">Back</span>
+              </button>
+
+              <button
                 onClick={onNext}
                 disabled={!isEnabled}
-                className={`h-12 w-32 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  isEnabled
-                    ? 'bg-gray-600 hover:bg-gray-700 text-white'
-                    : 'bg-gray-400 text-gray-600 cursor-not-allowed' 
-                }`}
+                className={`h-12 w-48 py-3 rounded-md font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 ${isEnabled ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-gray-300 text-gray-400 cursor-not-allowed'}`}
                 tabIndex={0}
-                aria-label="Continue Onboarding"
-                onKeyDown={e => { 
-                  if ((e.key === 'Enter' || e.key === ' ') && isEnabled) {
-                    onNext(); 
-                  }
-                }}
+                aria-label="Next"
+                onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && isEnabled) onNext(); }}
               >
-                Continue
+                Next
               </button>
             </>
           );
