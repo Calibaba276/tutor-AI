@@ -18,6 +18,7 @@ const ContentTypeStep = ({ contentType, onContentTypeChange, onBack, onNext }: C
     green:  { bg: 'bg-green-50',  text: 'text-green-600',  border: 'border-green-600',  hoverBorder: 'hover:border-green-600',  hoverBg: 'hover:bg-green-50' },
     purple: { bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-600', hoverBorder: 'hover:border-purple-600', hoverBg: 'hover:bg-purple-50' },
   };
+  const isValid = !!contentType;
   return (
     <div className="max-w-2xl mx-auto space-y-8">
       <div className="text-center space-y-4">
@@ -83,10 +84,12 @@ const ContentTypeStep = ({ contentType, onContentTypeChange, onBack, onNext }: C
         </button>
         <button
           onClick={onNext}
-          className="h-12 w-48 py-3 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500"
+          disabled={!isValid}
+          aria-disabled={!isValid}
+          className="h-12 w-48 py-3 rounded-md bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           tabIndex={0}
           aria-label="Next"
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onNext(); }}
+          onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && isValid) onNext(); }}
         >
           Next
         </button>

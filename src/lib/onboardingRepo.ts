@@ -66,3 +66,30 @@ export const saveUserOnboarding = async (data: OnboardingPayload): Promise<{ suc
     return { success: true as const };
   });
 };
+
+// Check if the current user already has an onboarding record
+export const hasExistingUserOnboarding = async (): Promise<boolean> => {
+  return withAuthRetry(async () => {
+    const { data: userResult, error: userError } = await supabase.auth.getUser();
+    if (userError || !userResult?.user) {
+      console.error('hasExistingUserOnboarding: auth error', userError);
+      throw new Error('Not authenticated');
+    }
+
+    const userId = userResult.user.id;
+
+    const { data, error } = await supabase
+      .from('user_onboarding')
+      .select('user_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error) {
+      // Log and treat as not onboarded except for auth-related errors handled by withAuthRetry
+      console.error('hasExistingUserOnboarding: query error', error);
+      return false;
+    }
+
+    return Boolean(data?.user_id);
+  });
+};

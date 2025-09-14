@@ -3,8 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Check, Play, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import supabase from '@/lib/supaClient';
 import { getValidSession } from '@/utils/authUtils';
+import { hasExistingUserOnboarding } from '@/lib/onboardingRepo';
 
 const Hero = () => {
   const navigate = useNavigate();
@@ -17,15 +17,16 @@ const Hero = () => {
       // Prefer robust session check that auto-refreshes or clears invalid tokens
       const session = await getValidSession();
       if (session?.user) {
-        const hasOnboardingData = session.user.user_metadata?.onboarding_completed;
-        navigate(hasOnboardingData ? '/chat' : '/onboarding');
+        // Only rely on the persisted onboarding record in the database
+        const exists = await hasExistingUserOnboarding().catch(() => false);
+        navigate(exists ? '/chat' : '/onboarding');
       } else {
-        navigate('/signup');
+        navigate('/login');
       }
     } catch (error) {
       console.error('Error checking user authentication:', error);
-      // Fallback to signup page
-      navigate('/signup');
+      // Fallback to login page
+      navigate('/login');
     } finally {
       setIsLoading(false);
     }
@@ -56,7 +57,7 @@ const Hero = () => {
         
         {/* Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 md:gap-4 justify-center items-center mb-8 md:mb-12 px-4">
-                     <Button 
+            <Button 
              size="lg" 
              disabled={isLoading}
              className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 hover:bg-blue-700 text-white px-6 md:px-8 py-3 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"

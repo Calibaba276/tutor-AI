@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import logoPng from '@/images/tutor-ai.png';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { isTokenExpired } from '@/utils/authUtils';
+import { hasExistingUserOnboarding } from '@/lib/onboardingRepo';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -71,10 +72,40 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to={`${redirectTo}?redirect=${encodeURIComponent(currentPath)}`} replace />;
   }
 
-  // If user is authenticated but trying to access login/signup pages
+  // If user is authenticated but trying to access login/signup pages, route based on onboarding table
   if (!requireAuth && user) {
-    const completed = !!user?.user_metadata?.onboarding_completed;
-    return <Navigate to={completed ? "/chat" : "/onboarding"} replace />;
+    const PublicRedirect: React.FC = () => {
+      const [dest, setDest] = useState<string | null>(null);
+
+      useEffect(() => {
+        let mounted = true;
+        (async () => {
+          try {
+            const exists = await hasExistingUserOnboarding().catch(() => false);
+            if (!mounted) return;
+            setDest(exists ? '/chat' : '/onboarding');
+          } catch {
+            if (!mounted) return;
+            setDest('/onboarding');
+          }
+        })();
+        return () => { mounted = false; };
+      }, []);
+
+      if (!dest) {
+        return (
+          <div className="min-h-screen bg-background flex items-center justify-center">
+            <div className="text-center">
+              <img src={logoPng} alt="Tutor AI Logo" className="w-32 h-32 mx-auto animate-pulse" />
+              <p className="text-muted-foreground text-xl">Preparing your workspace...</p>
+            </div>
+          </div>
+        );
+      }
+      return <Navigate to={dest} replace />;
+    };
+
+    return <PublicRedirect />;
   }
 
   // Render children if authentication requirements are met

@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import supabase from '@/lib/supaClient';
+import { hasExistingUserOnboarding } from '@/lib/onboardingRepo';
 import { onAuthStateChange, createSafeAuthEventHandler } from '@/utils/supabaseEvents';
 
 const Login = () => {
@@ -86,8 +87,9 @@ const Login = () => {
         const now = Math.floor(Date.now() / 1000);
         
         if (expiresAt && expiresAt > now) {
-          const completed = !!data.user.user_metadata?.onboarding_completed;
-          navigate(completed ? '/chat' : '/onboarding');
+          // Only check the onboarding table, not metadata
+          const exists = await hasExistingUserOnboarding().catch(() => false);
+          navigate(exists ? '/chat' : '/onboarding');
         } else {
           setError('Authentication failed. Please try again.');
         }
@@ -108,7 +110,8 @@ const Login = () => {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin + '/onboarding',
+          // Redirect to home; subsequent navigation will use user_onboarding table
+          redirectTo: window.location.origin + '/',
         },
       });
       

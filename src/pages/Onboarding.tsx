@@ -12,7 +12,7 @@ import ReadyToLearnStep from '@/components/onboarding/ReadyToLearnStep';
 import OnboardingHeader from '@/components/onboarding/OnboardingHeader';
 import supabase from '@/lib/supaClient';
 import { getValidSession } from '@/utils/authUtils';
-import { saveUserOnboarding } from '@/lib/onboardingRepo';
+import { saveUserOnboarding, hasExistingUserOnboarding } from '@/lib/onboardingRepo';
 
 export interface OnboardingData {
   name: string;
@@ -43,55 +43,57 @@ const OnboardingPage = ({ onComplete }: OnboardingPageProps) => {
 
   const totalSteps = 8; // Show 8 steps in header (Loading screens are transitional)
 
-  // Check if user has already completed onboarding and handle Google OAuth data
+  // If the user already has onboarding in DB, go straight to chat
   useEffect(() => {
-    const checkOnboardingStatus = async () => {
+    const redirectIfOnboarded = async () => {
       try {
-        // ProtectedRoute ensures auth; still verify session validity for metadata reads
+        const session = await getValidSession();
+        if (!session?.user) return;
+        const exists = await hasExistingUserOnboarding().catch(() => false);
+        if (exists) {
+          navigate('/chat', { replace: true });
+        }
+      } catch (e) {
+        // silent fail; user will stay on onboarding
+      }
+    };
+    redirectIfOnboarded();
+  }, [navigate]);
+
+  // Handle Google OAuth profile import only; do not auto-redirect based on metadata
+  useEffect(() => {
+    const importGoogleProfile = async () => {
+      try {
         const session = await getValidSession();
         const user = session?.user;
-        if (!user) return; // ProtectedRoute will redirect if unauthenticated
-        
-  if (user) {
-          // Check if user has onboarding data in user_metadata
-          const hasOnboardingData = user.user_metadata?.onboarding_completed;
-          
-          if (hasOnboardingData) {
-            // User has completed onboarding, redirect to chat
-            console.log('User has completed onboarding, redirecting to chat');
-            navigate('/chat');
-          } else {
-            // User hasn't completed onboarding, check if we need to save Google data
-            const isGoogleUser = user.app_metadata?.provider === 'google';
-            
-            if (isGoogleUser && !user.user_metadata?.first_name) {
-              // This is a new Google user, save their Google profile data
-              try {
-                const googleFirstName = user.user_metadata?.given_name;
-                const googleLastName = user.user_metadata?.family_name;
-                
-                if (googleFirstName) {
-                  await supabase.auth.updateUser({
-                    data: {
-                      first_name: googleFirstName,
-                      last_name: googleLastName || '',
-                      google_profile_imported: true
-                    }
-                  });
-                  console.log('Google profile data saved to user metadata');
+        if (!user) return;
+
+        const isGoogleUser = user.app_metadata?.provider === 'google';
+        if (isGoogleUser && !user.user_metadata?.first_name) {
+          try {
+            const googleFirstName = user.user_metadata?.given_name;
+            const googleLastName = user.user_metadata?.family_name;
+
+            if (googleFirstName) {
+              await supabase.auth.updateUser({
+                data: {
+                  first_name: googleFirstName,
+                  last_name: googleLastName || '',
+                  google_profile_imported: true
                 }
-              } catch (updateError) {
-                console.error('Error saving Google profile data:', updateError);
-              }
+              });
+              console.log('Google profile data saved to user metadata');
             }
+          } catch (updateError) {
+            console.error('Error saving Google profile data:', updateError);
           }
         }
       } catch (error) {
-        console.error('Error checking onboarding status:', error);
+        console.error('Error during Google profile import:', error);
       }
     };
 
-    checkOnboardingStatus();
+    importGoogleProfile();
   }, [navigate]);
 
   const handleNext = () => {
