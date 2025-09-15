@@ -6,6 +6,7 @@ import ConversationView from '@/components/chat/ConversationView';
 import DocumentsView from '@/components/chat/DocumentsView';
 import ChatInput from '@/components/chat/ChatInput';
 import { AIService, ChatMessage } from '@/lib/aiService';
+import { getUserLearningContext } from '@/lib/onboardingRepo';
 
 let activeChatSession = null;
 
@@ -42,6 +43,9 @@ function Chat() {
         setChatHistory(prev => [...prev, userMessage]);
         
         // Process with AI using the appropriate model based on input type
+        // Get user learning context from onboarding data
+        const userContext = await getUserLearningContext();
+        
         // Pass conversationId to enable memory functionality
         const aiResponse = await AIService.processMessage(
           message, 
@@ -49,7 +53,8 @@ function Chat() {
           documents, 
           'TEXT', 
           true, // useUploadedDocuments
-          conversationId // Enable memory for this conversation
+          conversationId, // Enable memory for this conversation
+          userContext || undefined // Pass user learning context
         );
         
         // Add AI response to chat

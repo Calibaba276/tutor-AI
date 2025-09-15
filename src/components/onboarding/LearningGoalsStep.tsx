@@ -11,23 +11,21 @@ interface LearningGoalsStepProps {
 }
 
 const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNext }: LearningGoalsStepProps) => {
-  const [learningContext, setLearningContext] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const handleStartSession = async () => {
-    if (!learningContext.trim()) {
+    if (!learningGoals.trim()) {
       alert("Please provide your learning goals/context.");
       return;
     }
     setIsLoading(true);
     try {
       // Use the learning goals as a seed query to retrieve relevant context
-      await AIService.searchUploadedDocuments(learningContext || 'overview');
+      await AIService.searchUploadedDocuments(learningGoals || 'overview');
     } catch (e) {
       console.error('Failed to prepare document context:', e);
       // Non-blocking: proceed even if prep fails
     } finally {
-      onLearningGoalsChange(learningContext);
       setIsLoading(false);
       onNext();
     }
@@ -48,8 +46,8 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
           
           <div className="space-y-2">
             <Textarea
-              value={learningContext}
-              onChange={(e) => setLearningContext(e.target.value)}
+              value={learningGoals}
+              onChange={(e) => onLearningGoalsChange(e.target.value)}
               placeholder="e.g., I want to understand calculus concepts, prepare for my biology exam, learn about machine learning..."
               className="min-h-[120px] resize-none border-2 focus:border-primary"
               autoFocus
@@ -77,7 +75,7 @@ const LearningGoalsStep = ({ learningGoals, onLearningGoalsChange, onBack, onNex
           
           <button
             onClick={handleStartSession}
-            disabled={!learningContext.trim() || isLoading}
+            disabled={!learningGoals.trim() || isLoading}
             className="h-12 w-48 py-3 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] disabled:bg-gray-400 text-white font-semibold text-lg shadow transition-all focus:outline-none focus:ring-2 focus:ring-[#2563eb]"
             tabIndex={0}
             aria-label="Next"

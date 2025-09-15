@@ -28,7 +28,8 @@ export class AIService {
     message: string, 
     model: any, 
     documentContext?: DocumentContext[],
-    memoryContext?: MemoryContext[]
+    memoryContext?: MemoryContext[],
+    userContext?: string
   ): Promise<string> {
     try {
       let prompt = message;
@@ -36,7 +37,18 @@ export class AIService {
       // Build context from memory and documents
       let contextParts: string[] = [];
       
+      // Add user context (learning goals) if available
+      if (userContext && userContext.trim()) {
+        contextParts.push(`User Learning Goals and Context:\n${userContext}\n---`);
+      }
+      
       // Add memory context if available
+      if (memoryContext && memoryContext.length > 0) {
+        const memoryText = memoryContext
+          .map(memory => `Previous Context (Batch ${memory.batch_number}): ${memory.summary}`)
+          .join('\n');
+        contextParts.push(`Previous Conversation Context:\n${memoryText}\n---`);
+      }
       if (memoryContext && memoryContext.length > 0) {
         const memoryText = memoryContext
           .map(memory => `Previous Context (Batch ${memory.batch_number}): ${memory.summary}`)
@@ -93,7 +105,8 @@ export class AIService {
     images: File[], 
     model: any, 
     documentContext?: DocumentContext[],
-    memoryContext?: MemoryContext[]
+    memoryContext?: MemoryContext[],
+    userContext?: string
   ): Promise<string> {
     try {
       const imageParts = await Promise.all(
@@ -112,6 +125,11 @@ export class AIService {
       
       // Build context from memory and documents
       let contextParts: string[] = [];
+      
+      // Add user context (learning goals) if available
+      if (userContext && userContext.trim()) {
+        contextParts.push(`User Learning Goals and Context:\n${userContext}\n---`);
+      }
       
       // Add memory context if available
       if (memoryContext && memoryContext.length > 0) {
@@ -156,7 +174,8 @@ export class AIService {
     documents: File[] = [],
     selectedModel?: keyof typeof GEMINI_MODELS,
     useUploadedDocuments: boolean = true,
-    conversationId?: string
+    conversationId?: string,
+    userContext?: string
   ): Promise<AIResponse> {
     // Determine input type based on available content
     let inputType: 'text' | 'image' | 'multimodal' | 'document';
@@ -202,20 +221,20 @@ export class AIService {
     
     switch (inputType) {
       case 'text':
-        response = await this.processTextInput(message, model, documentContext, memoryContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext);
         break;
       case 'image':
         response = await this.processImageInput(images, model);
         break;
       case 'multimodal':
-        response = await this.processMultimodalInput(message, images, model, documentContext, memoryContext);
+        response = await this.processMultimodalInput(message, images, model, documentContext, memoryContext, userContext);
         break;
       case 'document':
         // Document context is handled by Gemini; pass documents as context if needed
-        response = await this.processTextInput(message, model, documentContext, memoryContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext);
         break;
       default:
-        response = await this.processTextInput(message, model, documentContext, memoryContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext);
     }
 
     // Store ONLY user message in memory if conversationId is provided

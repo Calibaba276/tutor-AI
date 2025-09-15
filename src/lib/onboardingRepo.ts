@@ -93,3 +93,45 @@ export const hasExistingUserOnboarding = async (): Promise<boolean> => {
     return Boolean(data?.user_id);
   });
 };
+
+// Get user's learning goals and context from onboarding data
+export const getUserLearningContext = async (): Promise<string | null> => {
+  return withAuthRetry(async () => {
+    const { data: userResult, error: userError } = await supabase.auth.getUser();
+    if (userError || !userResult?.user) {
+      console.error('getUserLearningContext: auth error', userError);
+      return null; // Return null instead of throwing to handle gracefully
+    }
+
+    const userId = userResult.user.id;
+
+    const { data, error } = await supabase
+      .from('user_onboarding')
+      .select('learning_goals, subject_focus, education_level')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('getUserLearningContext: query error', error);
+      return null;
+    }
+
+    if (!data) {
+      return null;
+    }
+
+    // Combine the learning goals with additional context
+    const contextParts = [];
+    if (data.learning_goals) {
+      contextParts.push(`Learning Goals: ${data.learning_goals}`);
+    }
+    if (data.subject_focus) {
+      contextParts.push(`Subject Focus: ${data.subject_focus}`);
+    }
+    if (data.education_level) {
+      contextParts.push(`Education Level: ${data.education_level}`);
+    }
+
+    return contextParts.length > 0 ? contextParts.join('\n') : null;
+  });
+};
