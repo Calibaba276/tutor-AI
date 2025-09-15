@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import ChatSidebar from '@/components/chat/ChatSidebar';
 import ChatHeader from '@/components/chat/ChatHeader';
@@ -19,6 +19,11 @@ function Chat() {
   const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
   const [leftPanelWidth, setLeftPanelWidth] = useState(50); // Percentage
   const [isResizing, setIsResizing] = useState(false);
+  const [conversationId] = useState(() => {
+    const id = crypto.randomUUID();
+    console.log('🧠 Memory enabled for conversation:', id);
+    return id;
+  }); // Generate unique conversation ID
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleSendMessage = async () => {
@@ -37,7 +42,15 @@ function Chat() {
         setChatHistory(prev => [...prev, userMessage]);
         
         // Process with AI using the appropriate model based on input type
-        const aiResponse = await AIService.processMessage(message, images, documents, 'TEXT');
+        // Pass conversationId to enable memory functionality
+        const aiResponse = await AIService.processMessage(
+          message, 
+          images, 
+          documents, 
+          'TEXT', 
+          true, // useUploadedDocuments
+          conversationId // Enable memory for this conversation
+        );
         
         // Add AI response to chat
         const assistantMessage: ChatMessage = {

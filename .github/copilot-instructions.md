@@ -18,7 +18,7 @@ Purpose: make AI agents productive quickly in this Vite + React (TS) + Tailwind 
   - Hooks: `src/hooks/useAuth.ts` is the canonical source for auth state, token refresh, and redirects. Use it rather than duplicating `supabase.auth.*` in components.
   - Route protection: use `src/components/ProtectedRoute.tsx` or `withAuth.tsx` HOC for pages that require a valid session. Both check near-expiry tokens (~5 min buffer) and handle refresh via `utils/supabaseEvents.ts`.
   - JWT helpers in `src/utils/authUtils.ts` and `src/utils/supabaseEvents.ts` centralize isExpired/refreshSession and onAuthStateChange wiring—reuse these instead of rolling your own.
-
+  - I DO EDGE FUNCTIONS USING SUPABASE DASHBOARD NOT THE CLI
 - Onboarding flow
   - Page: `src/pages/Onboarding.tsx` orchestrates a 9-step flow using components in `src/components/onboarding/*`.
   - Persistence: `src/lib/onboardingRepo.ts.saveUserOnboarding` upserts to `user_onboarding` (by `user_id`) and then flags `onboarding_completed` in user metadata. Use `withAuthRetry` for Supabase writes.

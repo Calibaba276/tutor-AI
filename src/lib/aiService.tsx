@@ -1,5 +1,6 @@
 import { getModelForInput, detectInputType, GEMINI_MODELS } from './geminiCall';
 import supabase from './supaClient';
+import MemoryService, { MemoryContext } from './memoryService';
 
 export interface AIResponse {
   text: string;
@@ -23,16 +24,39 @@ export interface DocumentContext {
 
 export class AIService {
 
-  private static async processTextInput(message: string, model: any, documentContext?: DocumentContext[]): Promise<string> {
+  private static async processTextInput(
+    message: string, 
+    model: any, 
+    documentContext?: DocumentContext[],
+    memoryContext?: MemoryContext[]
+  ): Promise<string> {
     try {
       let prompt = message;
-      // If we have document context, prepend it to the user's message
+      
+      // Build context from memory and documents
+      let contextParts: string[] = [];
+      
+      // Add memory context if available
+      if (memoryContext && memoryContext.length > 0) {
+        const memoryText = memoryContext
+          .map(memory => `Previous Context (Batch ${memory.batch_number}): ${memory.summary}`)
+          .join('\n');
+        contextParts.push(`Previous Conversation Context:\n${memoryText}\n---`);
+      }
+      
+      // Add document context if available
       if (documentContext && documentContext.length > 0) {
-        const contextText = documentContext.map(doc => 
+        const documentText = documentContext.map(doc => 
           `Document: ${doc.name}\nContent: ${doc.content}\n---`
         ).join('\n');
-        prompt = `Based on the following documents, please answer the user's question:\n\n${contextText}\n\nUser Question: ${message}\n\nPlease provide a comprehensive answer based on the document content. If the documents don't contain relevant information, please say so.`;
+        contextParts.push(`Reference Documents:\n${documentText}\n---`);
       }
+      
+      // Build final prompt with context
+      if (contextParts.length > 0) {
+        prompt = `${contextParts.join('\n')}\n\nUser Question: ${message}\n\nPlease provide a comprehensive answer using the context above. Reference previous conversations when relevant, and cite documents when applicable. If the context doesn't contain relevant information, please say so.`;
+      }
+      
       const result = await model.generateContent(prompt);
       const response = await result.response;
       return response.text();
@@ -64,7 +88,13 @@ export class AIService {
     }
   }
 
-  private static async processMultimodalInput(message: string, images: File[], model: any, documentContext?: DocumentContext[]): Promise<string> {
+  private static async processMultimodalInput(
+    message: string, 
+    images: File[], 
+    model: any, 
+    documentContext?: DocumentContext[],
+    memoryContext?: MemoryContext[]
+  ): Promise<string> {
     try {
       const imageParts = await Promise.all(
         images.map(async (image) => {
@@ -80,13 +110,28 @@ export class AIService {
 
       let prompt = message;
       
-      // If we have document context, prepend it to the user's message
+      // Build context from memory and documents
+      let contextParts: string[] = [];
+      
+      // Add memory context if available
+      if (memoryContext && memoryContext.length > 0) {
+        const memoryText = memoryContext
+          .map(memory => `Previous Context (Batch ${memory.batch_number}): ${memory.summary}`)
+          .join('\n');
+        contextParts.push(`Previous Conversation Context:\n${memoryText}\n---`);
+      }
+      
+      // Add document context if available
       if (documentContext && documentContext.length > 0) {
-        const contextText = documentContext.map(doc => 
+        const documentText = documentContext.map(doc => 
           `Document: ${doc.name}\nContent: ${doc.content}\n---`
         ).join('\n');
-        
-        prompt = `Based on the following documents and the attached images, please answer the user's question:\n\n${contextText}\n\nUser Question: ${message}\n\nPlease analyze both the document content and the images to provide a comprehensive answer.`;
+        contextParts.push(`Reference Documents:\n${documentText}\n---`);
+      }
+      
+      // Build final prompt with context
+      if (contextParts.length > 0) {
+        prompt = `${contextParts.join('\n')}\n\nUser Question: ${message}\n\nPlease analyze the attached images along with the context above to provide a comprehensive answer. Reference previous conversations and documents when relevant.`;
       }
 
       const content = [
@@ -110,7 +155,8 @@ export class AIService {
     images: File[] = [], 
     documents: File[] = [],
     selectedModel?: keyof typeof GEMINI_MODELS,
-    useUploadedDocuments: boolean = true
+    useUploadedDocuments: boolean = true,
+    conversationId?: string
   ): Promise<AIResponse> {
     // Determine input type based on available content
     let inputType: 'text' | 'image' | 'multimodal' | 'document';
@@ -129,30 +175,66 @@ export class AIService {
     const modelType = selectedModel || inputType;
     const model = getModelForInput(inputType === 'document' ? 'text' : inputType);
     
-  let response: string;
+    let response: string;
     let documentContext: DocumentContext[] = [];
+    let memoryContext: MemoryContext[] = [];
 
     // Build document context via search if enabled and no local documents provided
     if (useUploadedDocuments && documents.length === 0) {
       documentContext = await this.searchUploadedDocuments(message);
     }
+
+    // Retrieve relevant memories if conversationId is provided
+    if (conversationId) {
+      try {
+        // First try semantic search for relevant memories
+        memoryContext = await MemoryService.searchRelevantMemories(conversationId, message, 5);
+        
+        // If semantic search fails or returns no results, get recent memories as fallback
+        if (memoryContext.length === 0) {
+          memoryContext = await MemoryService.getRecentMemories(conversationId, 3);
+        }
+      } catch (error) {
+        console.error('Error retrieving memories:', error);
+        // Continue without memory context
+      }
+    }
     
     switch (inputType) {
       case 'text':
-        response = await this.processTextInput(message, model, documentContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext);
         break;
       case 'image':
         response = await this.processImageInput(images, model);
         break;
       case 'multimodal':
-        response = await this.processMultimodalInput(message, images, model, documentContext);
+        response = await this.processMultimodalInput(message, images, model, documentContext, memoryContext);
         break;
       case 'document':
         // Document context is handled by Gemini; pass documents as context if needed
-        response = await this.processTextInput(message, model, documentContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext);
         break;
       default:
-        response = await this.processTextInput(message, model, documentContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext);
+    }
+
+    // Store ONLY user message in memory if conversationId is provided
+    if (conversationId) {
+      try {
+        // Store only the user message for future context
+        const userResult = await MemoryService.storeRawMessage(conversationId, 'user', message);
+        
+        // Check if we should trigger summarization after storing user message
+        if (userResult.shouldSummarize) {
+          // Trigger summarization in the background (don't wait for it)
+          MemoryService.triggerSummarization(conversationId).catch(error => {
+            console.error('Background summarization failed:', error);
+          });
+        }
+      } catch (error) {
+        console.error('Error storing user message to memory:', error);
+        // Continue without storing - don't fail the main response
+      }
     }
 
     return {
