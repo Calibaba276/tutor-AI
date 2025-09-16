@@ -29,47 +29,65 @@ export class AIService {
     model: any, 
     documentContext?: DocumentContext[],
     memoryContext?: MemoryContext[],
-    userContext?: string
+    userContext?: string,
+    isDocumentQuery: boolean = false,
+    isMemoryQuery: boolean = false
   ): Promise<string> {
     try {
-      let prompt = message;
+      let finalPrompt: string;
       
-      // Build context from memory and documents
-      let contextParts: string[] = [];
-      
-      // Add user context (learning goals) if available
-      if (userContext && userContext.trim()) {
-        contextParts.push(`User Learning Goals and Context:\n${userContext}\n---`);
-      }
-      
-      // Add memory context if available
-      if (memoryContext && memoryContext.length > 0) {
-        const memoryText = memoryContext
-          .map(memory => `Previous Context (Batch ${memory.batch_number}): ${memory.summary}`)
+      if (isDocumentQuery && documentContext && documentContext.length > 0) {
+        const contextString = documentContext.map(doc => 
+          `${doc.name}: ${doc.content}`
+        ).join('\n\n');
+        
+        finalPrompt = `You are a helpful AI tutor. Answer the user's question using the provided documents.
+
+Documents:
+${contextString}
+
+User Question: ${message}
+
+Use the document information to provide a comprehensive answer. If the documents don't contain all the information needed, you can supplement with your general knowledge while noting what comes from the documents.`;
+      } else if (isMemoryQuery && memoryContext && memoryContext.length > 0) {
+        const contextString = memoryContext
+          .map(memory => `Previous: ${memory.summary}`)
           .join('\n');
-        contextParts.push(`Previous Conversation Context:\n${memoryText}\n---`);
-      }
-      if (memoryContext && memoryContext.length > 0) {
-        const memoryText = memoryContext
-          .map(memory => `Previous Context (Batch ${memory.batch_number}): ${memory.summary}`)
-          .join('\n');
-        contextParts.push(`Previous Conversation Context:\n${memoryText}\n---`);
+        
+        finalPrompt = `You are a helpful AI tutor. Answer based on our previous conversations and your knowledge.
+
+Previous Conversations:
+${contextString}
+
+User Question: ${message}
+
+Use our conversation history to provide a personalized answer. If you need to add information not covered in our previous chats, feel free to do so while referencing what we discussed before.`;
+      } else {
+        // General queries - can include subtle context for personalization
+        let contextNote = '';
+        if (memoryContext && memoryContext.length > 0) {
+          const recentContext = memoryContext
+            .map(memory => memory.summary)
+            .join(' ');
+          contextNote = `\n\nBackground context (use subtly if relevant): The user has been learning about: ${recentContext}`;
+        }
+
+        finalPrompt = `You are a helpful AI tutor. Provide a clear, educational response to help the student learn.
+
+Guidelines:
+- Give comprehensive, helpful answers
+- Explain concepts clearly with examples when appropriate  
+- Be encouraging and supportive
+- Focus primarily on the current question
+- If you have context about the user's learning journey, use it subtly to personalize your response
+- Avoid explicitly mentioning "uploaded documents" or "previous conversations" unless directly relevant${contextNote}
+
+User Question: ${message}
+
+Provide a helpful, educational response.`;
       }
       
-      // Add document context if available
-      if (documentContext && documentContext.length > 0) {
-        const documentText = documentContext.map(doc => 
-          `Document: ${doc.name}\nContent: ${doc.content}\n---`
-        ).join('\n');
-        contextParts.push(`Reference Documents:\n${documentText}\n---`);
-      }
-      
-      // Build final prompt with context
-      if (contextParts.length > 0) {
-        prompt = `${contextParts.join('\n')}\n\nUser Question: ${message}\n\nPlease provide a comprehensive answer using the context above. Reference previous conversations when relevant, and cite documents when applicable. If the context doesn't contain relevant information, please say so.`;
-      }
-      
-      const result = await model.generateContent(prompt);
+      const result = await model.generateContent(finalPrompt);
       const response = await result.response;
       return response.text();
     } catch (error) {
@@ -106,7 +124,9 @@ export class AIService {
     model: any, 
     documentContext?: DocumentContext[],
     memoryContext?: MemoryContext[],
-    userContext?: string
+    userContext?: string,
+    isDocumentQuery: boolean = false,
+    isMemoryQuery: boolean = false
   ): Promise<string> {
     try {
       const imageParts = await Promise.all(
@@ -121,39 +141,60 @@ export class AIService {
         })
       );
 
-      let prompt = message;
+      let finalPrompt: string;
       
-      // Build context from memory and documents
-      let contextParts: string[] = [];
-      
-      // Add user context (learning goals) if available
-      if (userContext && userContext.trim()) {
-        contextParts.push(`User Learning Goals and Context:\n${userContext}\n---`);
-      }
-      
-      // Add memory context if available
-      if (memoryContext && memoryContext.length > 0) {
-        const memoryText = memoryContext
-          .map(memory => `Previous Context (Batch ${memory.batch_number}): ${memory.summary}`)
+      if (isDocumentQuery && documentContext && documentContext.length > 0) {
+        const contextString = documentContext.map(doc => 
+          `${doc.name}: ${doc.content}`
+        ).join('\n\n');
+        
+        finalPrompt = `You are a helpful AI tutor. Analyze the images and use the provided documents to give a comprehensive answer.
+
+Documents:
+${contextString}
+
+User Question: ${message}
+
+Analyze the images and combine this with the document information to provide a thorough response.`;
+      } else if (isMemoryQuery && memoryContext && memoryContext.length > 0) {
+        const contextString = memoryContext
+          .map(memory => `Previous: ${memory.summary}`)
           .join('\n');
-        contextParts.push(`Previous Conversation Context:\n${memoryText}\n---`);
-      }
-      
-      // Add document context if available
-      if (documentContext && documentContext.length > 0) {
-        const documentText = documentContext.map(doc => 
-          `Document: ${doc.name}\nContent: ${doc.content}\n---`
-        ).join('\n');
-        contextParts.push(`Reference Documents:\n${documentText}\n---`);
-      }
-      
-      // Build final prompt with context
-      if (contextParts.length > 0) {
-        prompt = `${contextParts.join('\n')}\n\nUser Question: ${message}\n\nPlease analyze the attached images along with the context above to provide a comprehensive answer. Reference previous conversations and documents when relevant.`;
+        
+        finalPrompt = `You are a helpful AI tutor. Analyze the images considering our previous conversations.
+
+Previous Conversations:
+${contextString}
+
+User Question: ${message}
+
+Analyze the images and provide an answer that considers our conversation history when relevant.`;
+      } else {
+        // General image analysis - can include subtle context
+        let contextNote = '';
+        if (memoryContext && memoryContext.length > 0) {
+          const recentContext = memoryContext
+            .map(memory => memory.summary)
+            .join(' ');
+          contextNote = `\n\nBackground context (use subtly if relevant): The user has been learning about: ${recentContext}`;
+        }
+
+        finalPrompt = `You are a helpful AI tutor. Analyze the images and provide a comprehensive educational response.
+
+Guidelines:
+- Analyze what you see in the images thoroughly
+- Provide helpful explanations and context
+- Be educational and supportive
+- Focus on helping the student learn from the visual content
+- If you have context about the user's learning journey, use it subtly to personalize your response${contextNote}
+
+User Question: ${message}
+
+Analyze the images and provide a helpful educational response.`;
       }
 
       const content = [
-        { text: prompt },
+        { text: finalPrompt },
         ...imageParts,
       ];
 
@@ -165,8 +206,6 @@ export class AIService {
       throw new Error('Failed to process multimodal input');
     }
   }
-
-  // ...existing code...
 
   static async processMessage(
     message: string, 
@@ -190,71 +229,77 @@ export class AIService {
       inputType = 'text';
     }
     
-    // If a specific model is selected, use it; otherwise auto-detect
-    const modelType = selectedModel || inputType;
     const model = getModelForInput(inputType === 'document' ? 'text' : inputType);
     
     let response: string;
     let documentContext: DocumentContext[] = [];
     let memoryContext: MemoryContext[] = [];
 
-    // Build document context via search if enabled and no local documents provided
-    if (useUploadedDocuments && documents.length === 0) {
+    // Check if user is asking about documents/files or memories
+    const isDocumentQuery = this.isAskingAboutDocuments(message);
+    const isMemoryQuery = this.isAskingAboutMemories(message);
+
+    // BALANCED FILTERING: Include context when explicitly requested, subtle context for general queries
+    if (isDocumentQuery && useUploadedDocuments) {
       documentContext = await this.searchUploadedDocuments(message);
     }
 
-    // Retrieve relevant memories if conversationId is provided
-    if (conversationId) {
+    if (isMemoryQuery && conversationId) {
       try {
-        // First try semantic search for relevant memories
-        memoryContext = await MemoryService.searchRelevantMemories(conversationId, message, 5);
-        
-        // If semantic search fails or returns no results, get recent memories as fallback
-        if (memoryContext.length === 0) {
-          memoryContext = await MemoryService.getRecentMemories(conversationId, 3);
-        }
+        memoryContext = await MemoryService.searchRelevantMemories(conversationId, message, 3);
       } catch (error) {
         console.error('Error retrieving memories:', error);
-        // Continue without memory context
+      }
+    } else if (conversationId && !isDocumentQuery) {
+      // For general queries, include minimal recent context for personalization
+      try {
+        memoryContext = await MemoryService.getRecentMemories(conversationId, 2);
+      } catch (error) {
+        console.error('Error retrieving recent memories:', error);
+      }
+    }
+
+    // Store user message and handle memory operations
+    if (conversationId) {
+      try {
+        // Store user message first
+        const userResult = await MemoryService.storeRawMessage(conversationId, 'user', message);
+        
+        // Check if we should trigger summarization
+        if (userResult.shouldSummarize) {
+          MemoryService.triggerSmartSummarization(conversationId).catch(error => {
+            console.error('Background smart summarization failed:', error);
+          });
+        }
+
+        // Skip reference tracking for now to avoid errors
+        // TODO: Re-enable after testing basic functionality
+        
+      } catch (error) {
+        console.error('Error with memory operations:', error);
+        // Don't let memory errors break the main response
       }
     }
     
     switch (inputType) {
       case 'text':
-        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
         break;
       case 'image':
         response = await this.processImageInput(images, model);
         break;
       case 'multimodal':
-        response = await this.processMultimodalInput(message, images, model, documentContext, memoryContext, userContext);
+        response = await this.processMultimodalInput(message, images, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
         break;
       case 'document':
-        // Document context is handled by Gemini; pass documents as context if needed
-        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
         break;
       default:
-        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext);
+        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
     }
 
-    // Store ONLY user message in memory if conversationId is provided
-    if (conversationId) {
-      try {
-        // Store only the user message for future context
-        const userResult = await MemoryService.storeRawMessage(conversationId, 'user', message);
-        
-        // Check if we should trigger summarization after storing user message
-        if (userResult.shouldSummarize) {
-          // Trigger summarization in the background (don't wait for it)
-          MemoryService.triggerSummarization(conversationId).catch(error => {
-            console.error('Background summarization failed:', error);
-          });
-        }
-      } catch (error) {
-        console.error('Error storing user message to memory:', error);
-        // Continue without storing - don't fail the main response
-      }
-    }
+    // Store user message for memory system (background operation)
+    // Note: Message was already stored above, no need to store again
 
     return {
       text: response,
@@ -262,8 +307,6 @@ export class AIService {
       inputType,
     };
   }
-
-  // ...existing code...
 
   // Build document context by generating signed URLs for user's uploaded files
   private static async getSignedUrlDocumentContext(): Promise<DocumentContext[]> {
@@ -355,5 +398,34 @@ export class AIService {
       console.error('Error searching chunks:', error);
       return [];
     }
+  }
+
+  // Helper function to detect if user is asking about documents
+  private static isAskingAboutDocuments(message: string): boolean {
+    const documentKeywords = [
+      'document', 'pdf', 'file', 'upload', 'paper', 'reading',
+      'what does the document say', 'according to the document',
+      'in the file', 'from the pdf', 'what did i upload',
+      'summarize the document', 'explain the document',
+      'tell me about the document', 'what\'s in the document',
+      'document content', 'file content', 'uploaded file'
+    ];
+    
+    const messageLower = message.toLowerCase();
+    return documentKeywords.some(keyword => messageLower.includes(keyword));
+  }
+
+  // Helper function to detect if user is asking about memories/previous conversations
+  private static isAskingAboutMemories(message: string): boolean {
+    const memoryKeywords = [
+      'what did we discuss', 'what did i ask before', 'earlier conversation',
+      'previous question', 'what did we talk about', 'remind me',
+      'our conversation', 'what i said before', 'my previous question',
+      'earlier topic', 'before we discussed', 'you mentioned earlier',
+      'from our chat', 'in our conversation', 'previously'
+    ];
+    
+    const messageLower = message.toLowerCase();
+    return memoryKeywords.some(keyword => messageLower.includes(keyword));
   }
 }

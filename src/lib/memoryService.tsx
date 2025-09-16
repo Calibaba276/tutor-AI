@@ -8,6 +8,8 @@ export interface RawMessage {
   role: 'user' | 'assistant';
   message: string;
   message_order: number;
+  reference_count?: number;
+  last_referenced_at?: string;
   created_at?: string;
 }
 
@@ -19,6 +21,8 @@ export interface ConversationSummary {
   embedding?: number[];
   message_count: number;
   batch_number: number;
+  is_priority?: boolean;
+  reference_count?: number;
   created_at: string;
 }
 
@@ -31,7 +35,7 @@ export interface MemoryContext {
 export class MemoryService {
   
   /**
-   * Store a raw USER message in the database (only user messages, not assistant)
+   * Store a raw USER message in the database (saves all messages, auto-cleanup at 50)
    */
   static async storeRawMessage(
     conversationId: string,
@@ -47,65 +51,166 @@ export class MemoryService {
       // Get current message count for this conversation
       const { data: existingMessages, error: countError } = await supabase
         .from('raw_messages')
-        .select('message_order')
+        .select('id, message_order')
         .eq('conversation_id', conversationId)
         .eq('user_id', session.user.id)
-        .order('message_order', { ascending: false })
-        .limit(1);
+        .order('message_order', { ascending: false });
 
       if (countError) {
         throw new Error(`Failed to count messages: ${countError.message}`);
       }
 
-      const nextMessageOrder = existingMessages && existingMessages.length > 0 
-        ? existingMessages[0].message_order + 1
-        : 1;
+      const currentCount = existingMessages?.length || 0;
+      const nextMessageOrder = currentCount > 0 ? existingMessages[0].message_order + 1 : 1;
 
-      // If we're at message 21, we need to overwrite message 1
-      const messageOrder = nextMessageOrder > 20 ? ((nextMessageOrder - 1) % 20) + 1 : nextMessageOrder;
-
-      // Use upsert to handle overwriting existing message orders
+      // Insert the new message
       const { error: insertError } = await supabase
         .from('raw_messages')
-        .upsert({
+        .insert({
           conversation_id: conversationId,
           user_id: session.user.id,
           role,
           message,
-          message_order: messageOrder
-        }, {
-          onConflict: 'conversation_id,message_order'
+          message_order: nextMessageOrder,
+          reference_count: 0
         });
 
       if (insertError) {
         throw new Error(`Failed to store message: ${insertError.message}`);
       }
 
-      // Get total count after insertion
-      const { data: allMessages, error: totalCountError } = await supabase
-        .from('raw_messages')
-        .select('id')
-        .eq('conversation_id', conversationId)
-        .eq('user_id', session.user.id);
+      const newCount = currentCount + 1;
 
-      if (totalCountError) {
-        throw new Error(`Failed to get total count: ${totalCountError.message}`);
-      }
-
-      const totalCount = allMessages?.length || 0;
-      
-      // Should summarize every 10 messages
-      const shouldSummarize = totalCount > 0 && totalCount % 10 === 0;
+      // Check if we need to trigger cleanup at 50 messages
+      const shouldSummarize = newCount >= 50;
 
       return {
         shouldSummarize,
-        messageCount: totalCount
+        messageCount: newCount
       };
     });
   }
 
   /**
-   * Trigger summarization via Edge Function
+   * Track when a message is referenced by incrementing its reference count
+   */
+  static async trackMessageReference(messageId: string): Promise<void> {
+    return withAuthRetry(async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        throw new Error('User not authenticated');
+      }
+
+      // Use PostgreSQL's built-in increment with a direct RPC call
+      const { error } = await supabase.rpc('increment_reference_count', {
+        message_id: messageId,
+        user_id: session.user.id
+      });
+
+      if (error) {
+        // If RPC doesn't exist, fall back to manual update
+        console.warn('RPC not available, using fallback update:', error);
+        
+        const { error: updateError } = await supabase
+          .from('raw_messages')
+          .update({
+            reference_count: 1, // Simple increment for now
+            last_referenced_at: new Date().toISOString()
+          })
+          .eq('id', messageId)
+          .eq('user_id', session.user.id);
+
+        if (updateError) {
+          console.error('Error tracking message reference:', updateError);
+        }
+      }
+    });
+  }
+
+  /**
+   * Find messages semantically similar to current query for reference tracking
+   */
+  static async findSimilarMessages(
+    conversationId: string,
+    query: string,
+    limit: number = 5
+  ): Promise<RawMessage[]> {
+    return withAuthRetry(async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        throw new Error('User not authenticated');
+      }
+
+      // Use search-chunks edge function to find similar messages
+      const { data, error } = await supabase.functions.invoke('search-chunks', {
+        body: { 
+          query,
+          conversation_id: conversationId,
+          table: 'raw_messages',
+          limit
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error || !data?.results) {
+        // Fallback to recent messages if search fails
+        const { data: recentMessages } = await supabase
+          .from('raw_messages')
+          .select('*')
+          .eq('conversation_id', conversationId)
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false })
+          .limit(limit);
+
+        return recentMessages || [];
+      }
+
+      return data.results || [];
+    });
+  }
+
+  /**
+   * Trigger smart summarization that prioritizes frequently referenced messages
+   */
+  static async triggerSmartSummarization(conversationId: string): Promise<{
+    success: boolean;
+    summary?: string;
+    batchNumber?: number;
+    error?: string;
+  }> {
+    return withAuthRetry(async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('No access token available');
+      }
+
+      // Use the existing summarize-messages edge function (now with smart logic)
+      const { data, error } = await supabase.functions.invoke('summarize-messages', {
+        body: { conversation_id: conversationId },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error) {
+        return {
+          success: false,
+          error: error.message
+        };
+      }
+
+      return {
+        success: true,
+        summary: data.summary,
+        batchNumber: data.batch_number
+      };
+    });
+  }
+
+  /**
+   * Trigger summarization via Edge Function (legacy support)
    */
   static async triggerSummarization(conversationId: string): Promise<{
     success: boolean;
@@ -143,6 +248,7 @@ export class MemoryService {
 
   /**
    * Search for relevant conversation summaries using semantic similarity
+   * Always includes priority summaries and recent context
    */
   static async searchRelevantMemories(
     conversationId: string,
@@ -155,30 +261,84 @@ export class MemoryService {
         throw new Error('User not authenticated');
       }
 
-      // Call search-chunks edge function to perform semantic search
-      const { data, error } = await supabase.functions.invoke('search-chunks', {
-        body: { 
-          query,
-          conversation_id: conversationId,
-          table: 'conversation_summaries',
-          limit
-        },
-        headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
-      });
+      // First get all priority summaries (always include these)
+      const { data: prioritySummaries } = await supabase
+        .from('conversation_summaries')
+        .select('summary_text, batch_number, reference_count')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', session.user.id)
+        .eq('is_priority', true)
+        .order('reference_count', { ascending: false });
 
-      if (error) {
-        console.error('Error searching memories:', error);
-        return [];
+      let allResults: MemoryContext[] = [];
+
+      // Add priority summaries first
+      if (prioritySummaries) {
+        allResults = prioritySummaries.map(summary => ({
+          summary: summary.summary_text,
+          batch_number: summary.batch_number,
+          relevance_score: 1.0 // Max relevance for priority summaries
+        }));
       }
 
-      // Transform results to MemoryContext format
-      return data?.results?.map((result: any) => ({
-        summary: result.summary_text || result.content,
-        batch_number: result.batch_number || 0,
-        relevance_score: result.similarity || 0
-      })) || [];
+      // If we still need more results, search semantically
+      const remaining = limit - allResults.length;
+      if (remaining > 0) {
+        try {
+          // Call search-chunks edge function to perform semantic search
+          const { data, error } = await supabase.functions.invoke('search-chunks', {
+            body: { 
+              query,
+              conversation_id: conversationId,
+              table: 'conversation_summaries',
+              limit: remaining
+            },
+            headers: {
+              Authorization: `Bearer ${session.access_token}`
+            }
+          });
+
+          if (!error && data?.results) {
+            const semanticResults = data.results
+              .filter((result: any) => !prioritySummaries?.some(p => p.summary_text === result.summary_text))
+              .map((result: any) => ({
+                summary: result.summary_text || result.content,
+                batch_number: result.batch_number || 0,
+                relevance_score: result.similarity || 0
+              }));
+
+            allResults = [...allResults, ...semanticResults];
+          }
+        } catch (error) {
+          console.error('Semantic search failed, using fallback:', error);
+        }
+      }
+
+      // If still not enough results, get recent non-priority summaries
+      if (allResults.length < limit) {
+        const { data: recentSummaries } = await supabase
+          .from('conversation_summaries')
+          .select('summary_text, batch_number, reference_count')
+          .eq('conversation_id', conversationId)
+          .eq('user_id', session.user.id)
+          .eq('is_priority', false)
+          .order('batch_number', { ascending: false })
+          .limit(limit - allResults.length);
+
+        if (recentSummaries) {
+          const recentResults = recentSummaries
+            .filter(summary => !allResults.some(r => r.summary === summary.summary_text))
+            .map(summary => ({
+              summary: summary.summary_text,
+              batch_number: summary.batch_number,
+              relevance_score: 0.5 // Lower relevance for recent non-priority
+            }));
+
+          allResults = [...allResults, ...recentResults];
+        }
+      }
+
+      return allResults.slice(0, limit);
     });
   }
 
