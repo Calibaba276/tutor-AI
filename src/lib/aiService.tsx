@@ -41,27 +41,27 @@ export class AIService {
           `${doc.name}: ${doc.content}`
         ).join('\n\n');
         
-        finalPrompt = `You are a helpful AI tutor. Answer the user's question using the provided documents.
+        finalPrompt = `Hi! I'll help you with your question using the documents you've shared.
 
 Documents:
 ${contextString}
 
-User Question: ${message}
+Your question: ${message}
 
-Use the document information to provide a comprehensive answer. If the documents don't contain all the information needed, you can supplement with your general knowledge while noting what comes from the documents.`;
+I'll give you a clear answer based on these documents and let you know if I'm adding anything from my general knowledge.`;
       } else if (isMemoryQuery && memoryContext && memoryContext.length > 0) {
         const contextString = memoryContext
           .map(memory => `Previous: ${memory.summary}`)
           .join('\n');
         
-        finalPrompt = `You are a helpful AI tutor. Answer based on our previous conversations and your knowledge.
+        finalPrompt = `Hi again! Based on what we've discussed before and your new question, let me help you out.
 
-Previous Conversations:
+Previous conversations:
 ${contextString}
 
-User Question: ${message}
+Your question: ${message}
 
-Use our conversation history to provide a personalized answer. If you need to add information not covered in our previous chats, feel free to do so while referencing what we discussed before.`;
+I'll connect this to what we've talked about before and give you a helpful answer.`;
       } else {
         // General queries - can include subtle context for personalization
         let contextNote = '';
@@ -69,22 +69,14 @@ Use our conversation history to provide a personalized answer. If you need to ad
           const recentContext = memoryContext
             .map(memory => memory.summary)
             .join(' ');
-          contextNote = `\n\nBackground context (use subtly if relevant): The user has been learning about: ${recentContext}`;
+          contextNote = ` Since you've been learning about ${recentContext}, I'll keep that context in mind.`;
         }
 
-        finalPrompt = `You are a helpful AI tutor. Provide a clear, educational response to help the student learn.
+        finalPrompt = `You're a helpful, friendly tutor. Answer questions naturally and conversationally, like a human would. Keep responses concise unless the question specifically needs a detailed explanation. Be encouraging but not overly enthusiastic.${contextNote}
 
-Guidelines:
-- Give comprehensive, helpful answers
-- Explain concepts clearly with examples when appropriate  
-- Be encouraging and supportive
-- Focus primarily on the current question
-- If you have context about the user's learning journey, use it subtly to personalize your response
-- Avoid explicitly mentioning "uploaded documents" or "previous conversations" unless directly relevant${contextNote}
+Question: ${message}
 
-User Question: ${message}
-
-Provide a helpful, educational response.`;
+Give a natural, helpful response.`;
       }
       
       const result = await model.generateContent(finalPrompt);
@@ -103,13 +95,21 @@ Provide a helpful, educational response.`;
           const arrayBuffer = await image.arrayBuffer();
           return {
             inlineData: {
-              data: Buffer.from(arrayBuffer).toString('base64'),
+              data: btoa(String.fromCharCode(...new Uint8Array(arrayBuffer))),
               mimeType: image.type,
             },
           };
         })
       );
-      const result = await model.generateContent(imageParts);
+      
+      const prompt = `Hi! I'll take a look at your image and help explain what I see. Let me analyze this for you and give you a clear, helpful response.`;
+
+      const content = [
+        { text: prompt },
+        ...imageParts,
+      ];
+
+      const result = await model.generateContent(content);
       const response = await result.response;
       return response.text();
     } catch (error) {
@@ -134,7 +134,7 @@ Provide a helpful, educational response.`;
           const arrayBuffer = await image.arrayBuffer();
           return {
             inlineData: {
-              data: Buffer.from(arrayBuffer).toString('base64'),
+              data: btoa(String.fromCharCode(...new Uint8Array(arrayBuffer))),
               mimeType: image.type,
             },
           };
@@ -148,27 +148,27 @@ Provide a helpful, educational response.`;
           `${doc.name}: ${doc.content}`
         ).join('\n\n');
         
-        finalPrompt = `You are a helpful AI tutor. Analyze the images and use the provided documents to give a comprehensive answer.
+        finalPrompt = `I'll analyze your images and use the information from your documents to give you a helpful answer.
 
 Documents:
 ${contextString}
 
-User Question: ${message}
+Your question: ${message}
 
-Analyze the images and combine this with the document information to provide a thorough response.`;
+Let me look at the images and connect them with your document information.`;
       } else if (isMemoryQuery && memoryContext && memoryContext.length > 0) {
         const contextString = memoryContext
           .map(memory => `Previous: ${memory.summary}`)
           .join('\n');
         
-        finalPrompt = `You are a helpful AI tutor. Analyze the images considering our previous conversations.
+        finalPrompt = `Hi again! I'll analyze these images while considering what we've discussed before.
 
-Previous Conversations:
+Previous conversations:
 ${contextString}
 
-User Question: ${message}
+Your question: ${message}
 
-Analyze the images and provide an answer that considers our conversation history when relevant.`;
+Let me look at the images and connect them to our previous conversations.`;
       } else {
         // General image analysis - can include subtle context
         let contextNote = '';
@@ -176,21 +176,14 @@ Analyze the images and provide an answer that considers our conversation history
           const recentContext = memoryContext
             .map(memory => memory.summary)
             .join(' ');
-          contextNote = `\n\nBackground context (use subtly if relevant): The user has been learning about: ${recentContext}`;
+          contextNote = ` Since you've been learning about ${recentContext}, I'll keep that in mind as I analyze these images.`;
         }
 
-        finalPrompt = `You are a helpful AI tutor. Analyze the images and provide a comprehensive educational response.
+        finalPrompt = `You're a helpful tutor analyzing images with text. Be conversational and natural. Answer the question about the images clearly and concisely unless more detail is specifically needed.${contextNote}
 
-Guidelines:
-- Analyze what you see in the images thoroughly
-- Provide helpful explanations and context
-- Be educational and supportive
-- Focus on helping the student learn from the visual content
-- If you have context about the user's learning journey, use it subtly to personalize your response${contextNote}
+Question: ${message}
 
-User Question: ${message}
-
-Analyze the images and provide a helpful educational response.`;
+Analyze the images and give a helpful response.`;
       }
 
       const content = [
