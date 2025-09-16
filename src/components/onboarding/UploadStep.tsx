@@ -18,14 +18,65 @@ const UploadStep = ({ onBack, onNext, uploadedFiles, setUploadedFiles }: UploadS
   const [isDragOver, setIsDragOver] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Check authentication status
+  // Check authentication status and load existing files
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setIsAuthenticated(!!user);
+      
+      // Load existing uploaded files from storage
+      if (user) {
+        await loadExistingFiles(user.id);
+      }
     };
     checkAuth();
   }, []);
+
+  // Function to load existing files from Supabase storage
+  const loadExistingFiles = async (userId: string) => {
+    try {
+      const { data: fileList, error: listError } = await supabase.storage
+        .from('uploadedfiles')
+        .list(userId, { limit: 100, sortBy: { column: 'name', order: 'asc' } });
+
+      if (listError) {
+        console.error('Error loading existing files:', listError);
+        return;
+      }
+
+      if (fileList && fileList.length > 0) {
+        const existingFiles = await Promise.all(
+          fileList.map(async (file) => {
+            const userSpecificPath = `${userId}/${file.name}`;
+            
+            // Get signed URL for each file
+            const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+              .from('uploadedfiles')
+              .createSignedUrl(userSpecificPath, 3600);
+
+            return {
+              id: `existing-${file.name}`, // Use a different ID pattern for existing files
+              name: file.name,
+              originalName: file.name,
+              size: (file as any).metadata?.size ?? 0,
+              type: (file as any).metadata?.mimetype ?? 'application/octet-stream',
+              status: 'completed',
+              progress: 100,
+              path: userSpecificPath,
+              userSpecificPath: userSpecificPath,
+              signedUrl: signedUrlError ? null : signedUrlData?.signedUrl
+            };
+          })
+        );
+
+        // Only show up to 5 files (the limit)
+        const filesToShow = existingFiles.slice(0, 5);
+        setUploadedFiles(filesToShow);
+      }
+    } catch (error) {
+      console.error('Error loading existing files:', error);
+    }
+  };
 
   // Show error when files exceed limit
   useEffect(() => {
@@ -77,34 +128,22 @@ const UploadStep = ({ onBack, onNext, uploadedFiles, setUploadedFiles }: UploadS
       return; // Don't upload if limit already reached
     }
     
+    // Check if file is already in the current uploadedFiles list (including existing ones)
+    const existingInState = uploadedFiles.find(existingFile => existingFile.name === file.name);
+    if (existingInState) {
+      toast({
+        title: "File already exists",
+        description: `${file.name} is already in your uploaded files list.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    
     const fileId = uuidv4();
     // Remove sessionFolderId from the path, use only userId/filename
     const { data: { user } } = await supabase.auth.getUser();
     const userId = user?.id;
     const userSpecificPath = userId ? `${userId}/${file.name}` : file.name;
-    
-    // Check if file already exists in storage
-    try {
-      const { data: existingFiles, error: listError } = await supabase.storage
-        .from('uploadedfiles')
-        .list(userId || '', {
-          search: file.name
-        });
-      
-      if (listError) {
-        console.error('Error checking existing files:', listError);
-      } else if (existingFiles && existingFiles.some(f => f.name === file.name)) {
-        // File already exists
-        toast({
-          title: "File already exists",
-          description: `${file.name} is already uploaded. Skipping duplicate.`,
-          variant: "destructive",
-        });
-        return; // Skip upload
-      }
-    } catch (error) {
-      console.error('Error checking for existing file:', error);
-    }
     
     // Add file to state with uploading status
     const newFile = {
@@ -292,7 +331,7 @@ const UploadStep = ({ onBack, onNext, uploadedFiles, setUploadedFiles }: UploadS
 
   const handleRemoveFile = async (fileToRemove: any) => {
     try {
-      // Delete from Supabase storage
+      // Delete from Supabase storage (for both new uploads and existing files)
       if (fileToRemove.status === 'completed') {
         // Use the userSpecificPath directly
         const { error } = await supabase.storage

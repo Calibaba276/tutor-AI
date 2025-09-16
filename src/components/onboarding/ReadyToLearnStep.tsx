@@ -1,6 +1,7 @@
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { CheckCircle, Info } from 'lucide-react';
+import confetti from 'canvas-confetti';
 
 interface ReadyToLearnStepProps {
   onBack: () => void;
@@ -8,6 +9,23 @@ interface ReadyToLearnStepProps {
 }
 
 const ReadyToLearnStep = ({ onBack, onStart }: ReadyToLearnStepProps) => {
+  // Trigger confetti effect when component mounts
+  useEffect(() => {
+    const fireConfetti = () => {
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+      });
+    };
+
+    // Small delay to ensure the component is fully rendered
+    const timer = setTimeout(fireConfetti, 100);
+    
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <div className="max-w-lg mx-auto min-h-[70vh] flex flex-col justify-between py-6">
       <div className="text-center space-y-4">

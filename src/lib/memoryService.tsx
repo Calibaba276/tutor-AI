@@ -32,6 +32,11 @@ export interface MemoryContext {
   relevance_score?: number;
 }
 
+export interface ComprehensiveMemoryContext {
+  rawMessages: RawMessage[];
+  conversationSummaries: MemoryContext[];
+}
+
 export class MemoryService {
   
   /**
@@ -81,8 +86,8 @@ export class MemoryService {
 
       const newCount = currentCount + 1;
 
-      // Check if we need to trigger cleanup at 50 messages
-      const shouldSummarize = newCount >= 50;
+      // Check if we need to trigger summarization at every 10 messages
+      const shouldSummarize = newCount % 10 === 0;
 
       return {
         shouldSummarize,
@@ -168,6 +173,32 @@ export class MemoryService {
       }
 
       return data.results || [];
+    });
+  }
+
+  /**
+   * Get ALL raw messages for comprehensive context (new comprehensive approach)
+   */
+  static async getAllRawMessages(conversationId: string): Promise<RawMessage[]> {
+    return withAuthRetry(async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        throw new Error('User not authenticated');
+      }
+
+      const { data: allMessages, error } = await supabase
+        .from('raw_messages')
+        .select('*')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', session.user.id)
+        .order('message_order', { ascending: true }); // Chronological order
+
+      if (error) {
+        console.error('Error fetching all raw messages:', error);
+        return [];
+      }
+
+      return allMessages || [];
     });
   }
 
@@ -422,6 +453,45 @@ export class MemoryService {
       }
 
       return messages || [];
+    });
+  }
+
+  /**
+   * Get comprehensive memory context (ALL raw messages + conversation summaries)
+   * This implements the new memory strategy: use everything for maximum context
+   */
+  static async getComprehensiveMemoryContext(conversationId: string): Promise<ComprehensiveMemoryContext> {
+    return withAuthRetry(async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        throw new Error('User not authenticated');
+      }
+
+      // Get ALL raw messages
+      const rawMessages = await this.getAllRawMessages(conversationId);
+
+      // Get ALL conversation summaries
+      const { data: summaries, error } = await supabase
+        .from('conversation_summaries')
+        .select('summary_text, batch_number, created_at, is_priority, reference_count')
+        .eq('conversation_id', conversationId)
+        .eq('user_id', session.user.id)
+        .order('batch_number', { ascending: true });
+
+      if (error) {
+        console.error('Error fetching conversation summaries:', error);
+      }
+
+      const conversationSummaries: MemoryContext[] = summaries?.map(summary => ({
+        summary: summary.summary_text,
+        batch_number: summary.batch_number,
+        relevance_score: summary.is_priority ? 1.0 : 0.8 // Priority summaries get higher score
+      })) || [];
+
+      return {
+        rawMessages,
+        conversationSummaries
+      };
     });
   }
 

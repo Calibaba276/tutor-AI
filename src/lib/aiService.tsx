@@ -1,6 +1,6 @@
 import { getModelForInput, detectInputType, GEMINI_MODELS } from './geminiCall';
 import supabase from './supaClient';
-import MemoryService, { MemoryContext } from './memoryService';
+import MemoryService, { MemoryContext, ComprehensiveMemoryContext } from './memoryService';
 
 export interface AIResponse {
   text: string;
@@ -28,10 +28,9 @@ export class AIService {
     message: string, 
     model: any, 
     documentContext?: DocumentContext[],
-    memoryContext?: MemoryContext[],
+    comprehensiveMemory?: ComprehensiveMemoryContext,
     userContext?: string,
-    isDocumentQuery: boolean = false,
-    isMemoryQuery: boolean = false
+    isDocumentQuery: boolean = false
   ): Promise<string> {
     try {
       let finalPrompt: string;
@@ -49,27 +48,41 @@ ${contextString}
 Your question: ${message}
 
 I'll give you a clear answer based on these documents and let you know if I'm adding anything from my general knowledge.`;
-      } else if (isMemoryQuery && memoryContext && memoryContext.length > 0) {
-        const contextString = memoryContext
-          .map(memory => `Previous: ${memory.summary}`)
-          .join('\n');
+      } else if (comprehensiveMemory && (comprehensiveMemory.rawMessages.length > 0 || comprehensiveMemory.conversationSummaries.length > 0)) {
+        // Use comprehensive memory context
+        let memoryContextString = '';
         
-        finalPrompt = `Hi again! Based on what we've discussed before and your new question, let me help you out.
+        // Add conversation summaries first
+        if (comprehensiveMemory.conversationSummaries.length > 0) {
+          const summariesText = comprehensiveMemory.conversationSummaries
+            .map(summary => `Summary: ${summary.summary}`)
+            .join('\n');
+          memoryContextString += `Previous conversations:\n${summariesText}\n\n`;
+        }
+        
+        // Add recent raw messages for immediate context
+        if (comprehensiveMemory.rawMessages.length > 0) {
+          const recentMessages = comprehensiveMemory.rawMessages
+            .slice(-5) // Last 5 messages for immediate context
+            .map(msg => `${msg.role}: ${msg.message}`)
+            .join('\n');
+          memoryContextString += `Recent messages:\n${recentMessages}\n\n`;
+        }
+        
+        finalPrompt = `Hi again! Based on our conversation history and your new question, let me help you out.
 
-Previous conversations:
-${contextString}
-
-Your question: ${message}
+${memoryContextString}Your question: ${message}
 
 I'll connect this to what we've talked about before and give you a helpful answer.`;
       } else {
-        // General queries - can include subtle context for personalization
+        // General queries - minimal context
         let contextNote = '';
-        if (memoryContext && memoryContext.length > 0) {
-          const recentContext = memoryContext
-            .map(memory => memory.summary)
+        if (comprehensiveMemory && comprehensiveMemory.rawMessages.length > 0) {
+          const recentContext = comprehensiveMemory.rawMessages
+            .slice(-2) // Just last 2 messages for subtle context
+            .map(msg => msg.message)
             .join(' ');
-          contextNote = ` Since you've been learning about ${recentContext}, I'll keep that context in mind.`;
+          contextNote = ` Since we've been discussing topics related to your previous questions, I'll keep that context in mind.`;
         }
 
         finalPrompt = `You're a helpful, friendly tutor. Answer questions naturally and conversationally, like a human would. Keep responses concise unless the question specifically needs a detailed explanation. Be encouraging but not overly enthusiastic.${contextNote}
@@ -123,10 +136,9 @@ Give a natural, helpful response.`;
     images: File[], 
     model: any, 
     documentContext?: DocumentContext[],
-    memoryContext?: MemoryContext[],
+    comprehensiveMemory?: ComprehensiveMemoryContext,
     userContext?: string,
-    isDocumentQuery: boolean = false,
-    isMemoryQuery: boolean = false
+    isDocumentQuery: boolean = false
   ): Promise<string> {
     try {
       const imageParts = await Promise.all(
@@ -156,27 +168,35 @@ ${contextString}
 Your question: ${message}
 
 Let me look at the images and connect them with your document information.`;
-      } else if (isMemoryQuery && memoryContext && memoryContext.length > 0) {
-        const contextString = memoryContext
-          .map(memory => `Previous: ${memory.summary}`)
-          .join('\n');
+      } else if (comprehensiveMemory && (comprehensiveMemory.rawMessages.length > 0 || comprehensiveMemory.conversationSummaries.length > 0)) {
+        // Use comprehensive memory for images + conversation context
+        let memoryContextString = '';
         
-        finalPrompt = `Hi again! I'll analyze these images while considering what we've discussed before.
+        if (comprehensiveMemory.conversationSummaries.length > 0) {
+          const summariesText = comprehensiveMemory.conversationSummaries
+            .map(summary => `Summary: ${summary.summary}`)
+            .join('\n');
+          memoryContextString += `Previous conversations:\n${summariesText}\n\n`;
+        }
+        
+        if (comprehensiveMemory.rawMessages.length > 0) {
+          const recentMessages = comprehensiveMemory.rawMessages
+            .slice(-3) // Last 3 messages for context
+            .map(msg => `${msg.role}: ${msg.message}`)
+            .join('\n');
+          memoryContextString += `Recent messages:\n${recentMessages}\n\n`;
+        }
+        
+        finalPrompt = `Hi again! I'll analyze these images while considering our conversation history.
 
-Previous conversations:
-${contextString}
+${memoryContextString}Your question: ${message}
 
-Your question: ${message}
-
-Let me look at the images and connect them to our previous conversations.`;
+Let me look at the images and connect them to what we've discussed.`;
       } else {
-        // General image analysis - can include subtle context
+        // General image analysis
         let contextNote = '';
-        if (memoryContext && memoryContext.length > 0) {
-          const recentContext = memoryContext
-            .map(memory => memory.summary)
-            .join(' ');
-          contextNote = ` Since you've been learning about ${recentContext}, I'll keep that in mind as I analyze these images.`;
+        if (comprehensiveMemory && comprehensiveMemory.rawMessages.length > 0) {
+          contextNote = ` I'll keep our previous conversation in mind as I analyze these images.`;
         }
 
         finalPrompt = `You're a helpful tutor analyzing images with text. Be conversational and natural. Answer the question about the images clearly and concisely unless more detail is specifically needed.${contextNote}
@@ -226,29 +246,22 @@ Analyze the images and give a helpful response.`;
     
     let response: string;
     let documentContext: DocumentContext[] = [];
-    let memoryContext: MemoryContext[] = [];
+    let comprehensiveMemory: ComprehensiveMemoryContext | null = null;
 
-    // Check if user is asking about documents/files or memories
+    // Check if user is asking about documents/files
     const isDocumentQuery = this.isAskingAboutDocuments(message);
-    const isMemoryQuery = this.isAskingAboutMemories(message);
 
-    // BALANCED FILTERING: Include context when explicitly requested, subtle context for general queries
+    // Get documents if needed
     if (isDocumentQuery && useUploadedDocuments) {
       documentContext = await this.searchUploadedDocuments(message);
     }
 
-    if (isMemoryQuery && conversationId) {
+    // NEW COMPREHENSIVE MEMORY APPROACH: Always get ALL context
+    if (conversationId) {
       try {
-        memoryContext = await MemoryService.searchRelevantMemories(conversationId, message, 3);
+        comprehensiveMemory = await MemoryService.getComprehensiveMemoryContext(conversationId);
       } catch (error) {
-        console.error('Error retrieving memories:', error);
-      }
-    } else if (conversationId && !isDocumentQuery) {
-      // For general queries, include minimal recent context for personalization
-      try {
-        memoryContext = await MemoryService.getRecentMemories(conversationId, 2);
-      } catch (error) {
-        console.error('Error retrieving recent memories:', error);
+        console.error('Error retrieving comprehensive memory:', error);
       }
     }
 
@@ -276,19 +289,19 @@ Analyze the images and give a helpful response.`;
     
     switch (inputType) {
       case 'text':
-        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
+        response = await this.processTextInput(message, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
         break;
       case 'image':
         response = await this.processImageInput(images, model);
         break;
       case 'multimodal':
-        response = await this.processMultimodalInput(message, images, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
+        response = await this.processMultimodalInput(message, images, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
         break;
       case 'document':
-        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
+        response = await this.processTextInput(message, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
         break;
       default:
-        response = await this.processTextInput(message, model, documentContext, memoryContext, userContext, isDocumentQuery, isMemoryQuery);
+        response = await this.processTextInput(message, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
     }
 
     // Store user message for memory system (background operation)
