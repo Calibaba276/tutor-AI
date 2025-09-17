@@ -45,13 +45,11 @@ const ChatSidebar: React.FC = () => {
 
   return (
     <Sidebar className="bg-background border-r">
-      <div className="p-4 border-b">
+      <div className="border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <div className="w-6 h-6 bg-foreground rounded-sm flex items-center justify-center">
-              <span className="text-background font-bold text-xs">🧠</span>
-            </div>
-            {!collapsed && <span className="font-semibold">YouLearn</span>}
+            <img src='../src/images/tutor-ai-no-name.png' alt='Logo' className="w-24 h-24 -m-2" />
+            {!collapsed && <span className="font-semibold">tutor.AI</span>}
           </div>
 
         </div>
@@ -84,7 +82,7 @@ const ChatSidebar: React.FC = () => {
           <>
             <SidebarGroup>
               <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
-                Recents
+                Spaces
               </SidebarGroupLabel>
               <SidebarGroupContent className="px-2">
                 <SidebarMenu>
@@ -100,38 +98,7 @@ const ChatSidebar: React.FC = () => {
               </SidebarGroupContent>
             </SidebarGroup>
 
-            <div className="px-4 py-2">
-              <SidebarMenuButton className="w-full justify-start">
-                <Folder className="w-4 h-4" />
-                <span>Files</span>
-              </SidebarMenuButton>
-            </div>
-
-            <SidebarGroup>
-              <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
-                Spaces
-              </SidebarGroupLabel>
-              <SidebarGroupContent className="px-2">
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton className="w-full justify-start">
-                      <Plus className="w-4 h-4" />
-                      <span className="text-sm">Create Space</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  {spaces.map((space) => (
-                    <SidebarMenuItem key={space.id}>
-                      <SidebarMenuButton className="w-full justify-start">
-                        <div className="w-4 h-4 bg-muted rounded flex items-center justify-center">
-                          <span className="text-xs">📧</span>
-                        </div>
-                        <span className="text-sm truncate">{space.name}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            <div className="flex-1"></div>
 
             <SidebarGroup>
               <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
@@ -143,13 +110,6 @@ const ChatSidebar: React.FC = () => {
                     <SidebarMenuButton className="w-full justify-start">
                       <HelpCircle className="w-4 h-4" />
                       <span className="text-sm">Feedback</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton className="w-full justify-start">
-                      <MessageSquare className="w-4 h-4" />
-                      <span className="text-sm">Quick Guide</span>
-                      <div className="ml-auto w-2 h-2 bg-green-500 rounded-full"></div>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>
