@@ -40,6 +40,144 @@ export interface ComprehensiveMemoryContext {
 export class MemoryService {
   
   /**
+   * Store an AI assistant response as a conversation summary when it meets criteria
+   * Criteria: 1) Long/detailed response (>300 chars), 2) User explicitly requested to remember
+   */
+  static async storeAIResponse(
+    conversationId: string,
+    aiResponse: string,
+    isUserRequested: boolean = false,
+    isLongResponse: boolean = false
+  ): Promise<{ success: boolean; summaryId?: string; error?: string }> {
+    return withAuthRetry(async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user?.id) {
+        throw new Error('User not authenticated');
+      }
+
+      try {
+        // Get current batch number for this conversation
+        const { data: existingSummaries, error: countError } = await supabase
+          .from('conversation_summaries')
+          .select('batch_number')
+          .eq('conversation_id', conversationId)
+          .eq('user_id', session.user.id)
+          .order('batch_number', { ascending: false })
+          .limit(1);
+
+        if (countError) {
+          throw new Error(`Failed to get batch number: ${countError.message}`);
+        }
+
+        const nextBatchNumber = existingSummaries?.length > 0 
+          ? existingSummaries[0].batch_number + 1 
+          : 1;
+
+        // Determine if this should be marked as priority
+        const isPriority = isUserRequested || (isLongResponse && aiResponse.length > 1000);
+
+        // Insert the AI response as a conversation summary
+        const { data: insertedSummary, error: insertError } = await supabase
+          .from('conversation_summaries')
+          .insert({
+            conversation_id: conversationId,
+            user_id: session.user.id,
+            summary_text: aiResponse,
+            message_count: 1, // Single AI response
+            batch_number: nextBatchNumber,
+            is_priority: isPriority,
+            reference_count: 0
+          })
+          .select('id')
+          .single();
+
+        if (insertError) {
+          throw new Error(`Failed to store AI response: ${insertError.message}`);
+        }
+
+        console.log(`🧠 AI response saved to memory (${isPriority ? 'priority' : 'normal'}):`, {
+          conversationId,
+          batchNumber: nextBatchNumber,
+          length: aiResponse.length,
+          isUserRequested,
+          isLongResponse,
+          isPriority,
+          summaryId: insertedSummary.id
+        });
+
+        return {
+          success: true,
+          summaryId: insertedSummary.id
+        };
+
+      } catch (error) {
+        console.error('Error storing AI response:', error);
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error'
+        };
+      }
+    });
+  }
+
+  /**
+   * Check if an AI response should be saved to memory based on criteria
+   */
+  static shouldSaveAIResponse(aiResponse: string, userMessage: string): {
+    shouldSave: boolean;
+    isLongResponse: boolean;
+    isUserRequested: boolean;
+    reason: string;
+  } {
+    // Check if user explicitly requested to remember
+    const rememberKeywords = [
+      'remember this',
+      'save this',
+      'keep this in memory',
+      'don\'t forget',
+      'store this',
+      'memorize this',
+      'recall this later',
+      'remember that',
+      'save that',
+      'keep that'
+    ];
+    
+    const userMessageLower = userMessage.toLowerCase();
+    const isUserRequested = rememberKeywords.some(keyword => 
+      userMessageLower.includes(keyword)
+    );
+
+    // Check if response is long/detailed
+    const isLongResponse = aiResponse.length > 300;
+    
+    // Additional criteria for "detailed" responses
+    const hasMultipleParagraphs = aiResponse.split('\n\n').length > 2;
+    const hasListsOrStructure = /[•\-\*]\s|1\.|2\.|3\.|##|###|\|\s/.test(aiResponse);
+    const isDetailed = hasMultipleParagraphs || hasListsOrStructure;
+    
+    const shouldSave = isUserRequested || (isLongResponse && isDetailed);
+    
+    let reason = '';
+    if (isUserRequested) {
+      reason = 'User explicitly requested to remember';
+    } else if (isLongResponse && isDetailed) {
+      reason = `Long detailed response (${aiResponse.length} chars)`;
+    } else if (isLongResponse) {
+      reason = `Long response but not detailed enough (${aiResponse.length} chars)`;
+    } else {
+      reason = `Short response (${aiResponse.length} chars)`;
+    }
+
+    return {
+      shouldSave,
+      isLongResponse,
+      isUserRequested,
+      reason
+    };
+  }
+
+  /**
    * Store a raw USER message in the database (saves all messages, auto-cleanup at 50)
    */
   static async storeRawMessage(

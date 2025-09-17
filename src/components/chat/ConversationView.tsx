@@ -75,7 +75,9 @@ const ConversationView: React.FC<ConversationViewProps> = ({
             className={`max-w-[80%] rounded-lg p-3 ${
               message.role === 'user'
                 ? 'bg-blue-600 text-white'
-                : 'bg-white border border-gray-200 text-gray-900'
+                : message.isError
+                  ? 'bg-red-50 border border-red-200 text-red-800'
+                  : 'bg-white border border-gray-200 text-gray-900'
             }`}
           >
             <div className="flex items-start space-x-2">
@@ -103,8 +105,13 @@ const ConversationView: React.FC<ConversationViewProps> = ({
               </div>
             </div>
             
-            <div className="text-xs opacity-75 mt-2">
-              {message.timestamp.toLocaleTimeString()}
+            <div className="text-xs opacity-75 mt-2 flex justify-between items-center">
+              <span>{message.timestamp.toLocaleTimeString()}</span>
+              {message.role === 'assistant' && message.model && !message.isError && (
+                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                  {message.model}
+                </span>
+              )}
             </div>
           </div>
         </div>

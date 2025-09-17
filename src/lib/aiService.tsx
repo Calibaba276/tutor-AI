@@ -1,4 +1,4 @@
-import { getModelForInput, detectInputType, GEMINI_MODELS } from './geminiCall';
+import { getModelForInput, detectInputType, GEMINI_MODELS, callGeminiWithRetry } from './geminiCall';
 import supabase from './supaClient';
 import MemoryService, { MemoryContext, ComprehensiveMemoryContext } from './memoryService';
 
@@ -14,6 +14,8 @@ export interface ChatMessage {
   images?: File[];
   documents?: File[];
   timestamp: Date;
+  isError?: boolean;
+  model?: string;
 }
 
 export interface DocumentContext {
@@ -92,42 +94,45 @@ Question: ${message}
 Give a natural, helpful response.`;
       }
       
-      const result = await model.generateContent(finalPrompt);
-      const response = await result.response;
-      return response.text();
+      // Use the new retry logic instead of calling model directly
+      const result = await callGeminiWithRetry(
+        GEMINI_MODELS.TEXT,
+        finalPrompt,
+        undefined, // no images
+        documentContext // pass documents for context
+      );
+      
+      return result.text;
     } catch (error) {
       console.error('Error processing text input:', error);
-      throw new Error('Failed to process text input');
+      throw new Error(`Failed to process text input: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
   private static async processImageInput(images: File[], model: any): Promise<string> {
     try {
-      const imageParts = await Promise.all(
+      // Convert images to base64 strings for the retry function
+      const imageBase64Array = await Promise.all(
         images.map(async (image) => {
           const arrayBuffer = await image.arrayBuffer();
-          return {
-            inlineData: {
-              data: btoa(String.fromCharCode(...new Uint8Array(arrayBuffer))),
-              mimeType: image.type,
-            },
-          };
+          const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+          return `data:${image.type};base64,${base64}`;
         })
       );
       
       const prompt = `Hi! I'll take a look at your image and help explain what I see. Let me analyze this for you and give you a clear, helpful response.`;
 
-      const content = [
-        { text: prompt },
-        ...imageParts,
-      ];
-
-      const result = await model.generateContent(content);
-      const response = await result.response;
-      return response.text();
+      // Use the new retry logic
+      const result = await callGeminiWithRetry(
+        GEMINI_MODELS.IMAGE_ANALYSIS,
+        prompt,
+        imageBase64Array
+      );
+      
+      return result.text;
     } catch (error) {
       console.error('Error processing image input:', error);
-      throw new Error('Failed to process image input');
+      throw new Error(`Failed to process image input: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
@@ -141,15 +146,12 @@ Give a natural, helpful response.`;
     isDocumentQuery: boolean = false
   ): Promise<string> {
     try {
-      const imageParts = await Promise.all(
+      // Convert images to base64 strings for the retry function
+      const imageBase64Array = await Promise.all(
         images.map(async (image) => {
           const arrayBuffer = await image.arrayBuffer();
-          return {
-            inlineData: {
-              data: btoa(String.fromCharCode(...new Uint8Array(arrayBuffer))),
-              mimeType: image.type,
-            },
-          };
+          const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+          return `data:${image.type};base64,${base64}`;
         })
       );
 
@@ -206,17 +208,18 @@ Question: ${message}
 Analyze the images and give a helpful response.`;
       }
 
-      const content = [
-        { text: finalPrompt },
-        ...imageParts,
-      ];
+      // Use the new retry logic
+      const result = await callGeminiWithRetry(
+        GEMINI_MODELS.MULTIMODAL,
+        finalPrompt,
+        imageBase64Array,
+        documentContext
+      );
 
-      const result = await model.generateContent(content);
-      const response = await result.response;
-      return response.text();
+      return result.text;
     } catch (error) {
       console.error('Error processing multimodal input:', error);
-      throw new Error('Failed to process multimodal input');
+      throw new Error(`Failed to process multimodal input: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 

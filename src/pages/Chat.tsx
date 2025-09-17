@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { toast } from 'sonner';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import ChatSidebar from '@/components/chat/ChatSidebar';
 import ChatHeader from '@/components/chat/ChatHeader';
@@ -6,6 +7,7 @@ import ConversationView from '@/components/chat/ConversationView';
 import DocumentsView from '@/components/chat/DocumentsView';
 import ChatInput from '@/components/chat/ChatInput';
 import { AIService, ChatMessage } from '@/lib/aiService';
+import MemoryService from '@/lib/memoryService';
 import { getUserLearningContext } from '@/lib/onboardingRepo';
 
 let activeChatSession = null;
@@ -62,9 +64,48 @@ function Chat() {
           role: 'assistant',
           content: aiResponse.text,
           timestamp: new Date(),
+          model: aiResponse.model,
         };
         
         setChatHistory(prev => [...prev, assistantMessage]);
+        
+        // Check if AI response should be saved to memory
+        const memoryCheck = MemoryService.shouldSaveAIResponse(aiResponse.text, message);
+        console.log('🧠 Memory check:', memoryCheck);
+        
+        if (memoryCheck.shouldSave) {
+          try {
+            const memoryResult = await MemoryService.storeAIResponse(
+              conversationId,
+              aiResponse.text,
+              memoryCheck.isUserRequested,
+              memoryCheck.isLongResponse
+            );
+            
+            if (memoryResult.success) {
+              console.log('✅ AI response saved to memory:', memoryResult.summaryId);
+              
+              // Show success toast with different messages based on criteria
+              if (memoryCheck.isUserRequested) {
+                toast.success('💾 Saved to memory as requested!', {
+                  description: 'This AI response has been stored for future reference.'
+                });
+              } else {
+                toast.success('🧠 Detailed response saved to memory', {
+                  description: 'This comprehensive response has been automatically stored.'
+                });
+              }
+            } else {
+              console.warn('⚠️ Failed to save AI response to memory:', memoryResult.error);
+              toast.error('Failed to save response to memory');
+            }
+          } catch (error) {
+            console.error('❌ Error saving AI response to memory:', error);
+            toast.error('Error saving response to memory');
+          }
+        } else {
+          console.log('ℹ️ AI response not saved to memory:', memoryCheck.reason);
+        }
         
         // Clear input
         setMessage('');
@@ -73,7 +114,33 @@ function Chat() {
         
       } catch (error) {
         console.error('Error processing message:', error);
-        // Handle error - maybe show a toast notification
+        
+        // User-friendly error messages
+        let errorMessage = 'Sorry, I encountered an error. Please try again.';
+        const errorString = error instanceof Error ? error.message : String(error);
+        
+        if (errorString.includes('overloaded') || errorString.includes('503')) {
+          errorMessage = '🔄 AI service is busy. I tried backup models but they\'re all overloaded. Please try again in a moment.';
+        } else if (errorString.includes('rate limit')) {
+          errorMessage = '⏱️ Rate limit reached. Please wait a moment and try again.';
+        } else if (errorString.includes('API_KEY') || errorString.includes('permission')) {
+          errorMessage = '🔑 API configuration issue. Please contact support.';
+        } else if (errorString.includes('All models failed')) {
+          errorMessage = '❌ All AI models are currently unavailable. Please try again in a few minutes.';
+        } else if (errorString.includes('quota exceeded')) {
+          errorMessage = '📊 API quota exceeded. Please try again later.';
+        }
+
+        // Add error message to chat
+        const errorMessage_chat: ChatMessage = {
+          role: 'assistant',
+          content: errorMessage,
+          timestamp: new Date(),
+          isError: true
+        };
+
+        setChatHistory(prev => [...prev, errorMessage_chat]);
+        toast.error(errorMessage);
       } finally {
         setIsLoading(false);
       }
