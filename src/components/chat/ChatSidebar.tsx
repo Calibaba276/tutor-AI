@@ -1,6 +1,14 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Switch } from '@/components/ui/switch';
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { 
   Sidebar, 
   SidebarContent, 
@@ -21,8 +29,15 @@ import {
   FileText, 
   Folder,
   HelpCircle,
-  MessageSquare
+  MessageSquare,
+  Settings,
+  CreditCard,
+  LogOut,
+  ChevronUp,
+  Moon
 } from 'lucide-react';
+import { useUserProfile } from '@/hooks/useUserProfile';
+import { useAuth } from '@/hooks/useAuth';
 
 interface RecentItem {
   id: number;
@@ -33,6 +48,9 @@ interface RecentItem {
 const ChatSidebar: React.FC = () => {
   const sidebar = useSidebar();
   const collapsed = !sidebar?.open;
+  const { name: userName, isLoading: userLoading } = useUserProfile();
+  const { signOut } = useAuth();
+  const [isDarkMode, setIsDarkMode] = React.useState(false);
   
   const recentItems: RecentItem[] = [
     { id: 1, title: 'Matrices and Determinants', type: 'document' },
@@ -42,6 +60,25 @@ const ChatSidebar: React.FC = () => {
   const spaces = [
     { id: 1, name: 'Calebabs207@Gmail.Com' }
   ];
+
+  // Generate initials from user name
+  const getInitials = (name: string | null): string => {
+    if (!name) return 'U';
+    return name
+      .split(' ')
+      .map(n => n.charAt(0))
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      console.error('Error logging out:', error);
+    }
+  };
 
   return (
     <Sidebar className="bg-background border-r">
@@ -102,7 +139,7 @@ const ChatSidebar: React.FC = () => {
 
             <SidebarGroup>
               <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
-                Help & Tools
+                Help Improve the App
               </SidebarGroupLabel>
               <SidebarGroupContent className="px-2">
                 <SidebarMenu>
@@ -120,18 +157,57 @@ const ChatSidebar: React.FC = () => {
       </SidebarContent>
 
       <SidebarFooter className="p-4 border-t">
-        <div className="flex items-center space-x-3">
-          <Avatar className="w-8 h-8">
-            <AvatarImage src="/placeholder.svg" />
-            <AvatarFallback>CB</AvatarFallback>
-          </Avatar>
-          {!collapsed && (
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">Caleb Babatunde</p>
-              <p className="text-xs text-muted-foreground">Free Plan</p>
-            </div>
-          )}
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="w-full justify-between p-2">
+              <div className="flex items-center space-x-3">
+                <Avatar className="w-8 h-8">
+                  <AvatarImage src="/placeholder.svg" />
+                  <AvatarFallback>{getInitials(userName)}</AvatarFallback>
+                </Avatar>
+                {!collapsed && (
+                  <div className="flex-1 min-w-0 text-left">
+                    <p className="text-sm font-medium truncate">
+                      {userLoading ? 'Loading...' : (userName || 'User')}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Free Plan</p>
+                  </div>
+                )}
+              </div>
+              {!collapsed && <ChevronUp className="w-4 h-4" />}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem>
+              <Settings className="w-4 h-4 mr-2" />
+              Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <CreditCard className="w-4 h-4 mr-2" />
+              Pricing
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <History className="w-4 h-4 mr-2" />
+              History
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="justify-between">
+              <div className="flex items-center">
+                <Moon className="w-4 h-4 mr-2" />
+                Dark mode
+              </div>
+              <Switch
+                checked={isDarkMode}
+                onCheckedChange={setIsDarkMode}
+              />
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} className="text-red-600">
+              <LogOut className="w-4 h-4 mr-2" />
+              Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </SidebarFooter>
     </Sidebar>
   );
