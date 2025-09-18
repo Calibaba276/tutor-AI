@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { ChatMessage } from '@/lib/aiService';
 import { Button } from '@/components/ui/button';
 import { FileText, Lightbulb, MessageCircle } from 'lucide-react';
+import MarkdownRenderer from '@/utils/markdownRenderer';
 
 interface ConversationViewProps {
   chatHistory: ChatMessage[];
@@ -90,7 +91,11 @@ const ConversationView: React.FC<ConversationViewProps> = ({
           >
             <div className="flex items-start space-x-2">
               <div className="flex-1">
-                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                {message.role === 'user' ? (
+                  <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                ) : (
+                  <MarkdownRenderer content={message.content} className="text-sm" />
+                )}
                 
                 {/* Show attached files info */}
                 {(message.images && message.images.length > 0 || message.documents && message.documents.length > 0) && (
@@ -126,7 +131,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({
           <div className="bg-white border border-gray-200 rounded-lg p-3 max-w-[80%]">
             <div className="flex items-start space-x-2">
               <div className="flex-1">
-                <p className="text-sm whitespace-pre-wrap">{streamingMessage}</p>
+                <MarkdownRenderer content={streamingMessage} className="text-sm" />
                 <div className="flex items-center space-x-2 mt-2">
                   <div className="flex space-x-1">
                     <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce"></div>
