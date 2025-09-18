@@ -304,7 +304,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
         {/* Disclaimer */}
         <div className="text-center mt-4 text-xs text-gray-500">
-          Script may generate inaccurate information about people, places, or facts. Model: {currentModel}
+          tutor.AI may generate inaccurate information about people, places, or facts.
         </div>
       </div>
     </div>

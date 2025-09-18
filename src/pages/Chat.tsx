@@ -6,6 +6,7 @@ import ChatHeader from '@/components/chat/ChatHeader';
 import ConversationView from '@/components/chat/ConversationView';
 import DocumentsView from '@/components/chat/DocumentsView';
 import ChatInput from '@/components/chat/ChatInput';
+import WelcomeScreen from '@/components/chat/WelcomeScreen';
 import { AIService, ChatMessage } from '@/lib/aiService';
 import MemoryService from '@/lib/memoryService';
 import { getUserLearningContext } from '@/lib/onboardingRepo';
@@ -21,6 +22,7 @@ function Chat() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [streamingMessage, setStreamingMessage] = useState('');
   const [currentStreamingModel, setCurrentStreamingModel] = useState('');
+  const [isNewChat, setIsNewChat] = useState(true); // Track if this is a new chat
   const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
   const [leftPanelWidth, setLeftPanelWidth] = useState(50); // Percentage
   const [isResizing, setIsResizing] = useState(false);
@@ -38,6 +40,7 @@ function Chat() {
     setIsLoading(true);
     setStreamingMessage('');
     setCurrentStreamingModel('');
+    setIsNewChat(false); // Switch out of new chat mode when user sends first message
     
     try {
       // Add user message to chat
@@ -194,6 +197,7 @@ function Chat() {
     setDocuments([]);
     setStreamingMessage('');
     setCurrentStreamingModel('');
+    setIsNewChat(true); // Set to new chat mode
     toast.success('Started new chat!');
   };
 
@@ -280,47 +284,14 @@ function Chat() {
             hasImages={images.length > 0}
           />
 
-          {/* Split Screen Layout */}
-          <div 
-            ref={containerRef}
-            className="flex-1 flex overflow-hidden relative"
-            style={{ cursor: isResizing ? 'col-resize' : 'default' }}
-          >
-            {/* Left Side - Files/Documents */}
-            <div 
-              className="bg-white"
-              style={{ width: `${leftPanelWidth}%` }}
-            >
-              <DocumentsView 
-                selectedDocument={selectedDocument}
-                onDocumentSelect={handleDocumentSelect}
-              />
-            </div>
+          {/* Conditional Layout based on chat state */}
+          {isNewChat ? (
+            /* New Chat Layout - Clean and Centered */
+            <div className="flex-1 flex flex-col">
+              <WelcomeScreen onPromptSelect={setMessage} />
 
-            {/* Resizable Divider */}
-            <div
-              className="w-1 bg-gray-300 hover:bg-blue-500 cursor-col-resize relative group"
-              onMouseDown={handleMouseDown}
-            >
-              <div className="absolute inset-y-0 -left-1 -right-1 bg-transparent group-hover:bg-blue-100 transition-colors" />
-              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-1 h-8 bg-gray-400 group-hover:bg-blue-500 rounded transition-colors" />
-            </div>
-
-            {/* Right Side - Chat Interface */}
-            <div 
-              className="flex flex-col bg-gray-50"
-              style={{ width: `${100 - leftPanelWidth}%` }}
-            >
-              <div className="flex-1 overflow-hidden">
-                <ConversationView 
-                  onActionClick={handleActionClick}
-                  chatHistory={chatHistory}
-                  isLoading={isLoading}
-                  streamingMessage={streamingMessage}
-                />
-              </div>
-
-              <div className="border-t border-gray-200">
+              {/* Chat Input - Always at bottom */}
+              <div className="border-t border-gray-200 bg-white">
                 <ChatInput
                   message={message}
                   onMessageChange={setMessage}
@@ -337,7 +308,66 @@ function Chat() {
                 />
               </div>
             </div>
-          </div>
+          ) : (
+            /* Existing Split Screen Layout for Active Conversations */
+            <div 
+              ref={containerRef}
+              className="flex-1 flex overflow-hidden relative"
+              style={{ cursor: isResizing ? 'col-resize' : 'default' }}
+            >
+              {/* Left Side - Files/Documents */}
+              <div 
+                className="bg-white"
+                style={{ width: `${leftPanelWidth}%` }}
+              >
+                <DocumentsView 
+                  selectedDocument={selectedDocument}
+                  onDocumentSelect={handleDocumentSelect}
+                />
+              </div>
+
+              {/* Resizable Divider */}
+              <div
+                className="w-1 bg-gray-300 hover:bg-blue-500 cursor-col-resize relative group"
+                onMouseDown={handleMouseDown}
+              >
+                <div className="absolute inset-y-0 -left-1 -right-1 bg-transparent group-hover:bg-blue-100 transition-colors" />
+                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-1 h-8 bg-gray-400 group-hover:bg-blue-500 rounded transition-colors" />
+              </div>
+
+              {/* Right Side - Chat Interface */}
+              <div 
+                className="flex flex-col bg-gray-50"
+                style={{ width: `${100 - leftPanelWidth}%` }}
+              >
+                <div className="flex-1 overflow-hidden">
+                  <ConversationView 
+                    onActionClick={handleActionClick}
+                    chatHistory={chatHistory}
+                    isLoading={isLoading}
+                    streamingMessage={streamingMessage}
+                  />
+                </div>
+
+                <div className="border-t border-gray-200">
+                  <ChatInput
+                    message={message}
+                    onMessageChange={setMessage}
+                    onSendMessage={handleSendMessage}
+                    onKeyPress={handleKeyPress}
+                    onImagesChange={handleImagesChange}
+                    onDocumentsChange={handleDocumentsChange}
+                    images={images}
+                    documents={documents}
+                    currentModel={currentStreamingModel || "Gemini 2.0 Flash"}
+                    isLoading={isLoading}
+                    isStreaming={!!streamingMessage}
+                    chatHistory={chatHistory}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </SidebarInset>
       </div>
     </SidebarProvider>
