@@ -6,6 +6,7 @@ import {
   FileText,
   FileUp
 } from 'lucide-react';
+import { ChatMessage } from '@/lib/aiService';
 
 interface ChatInputProps {
   message: string;
@@ -20,6 +21,7 @@ interface ChatInputProps {
   onModelChange?: (model: string) => void;
   isLoading?: boolean;
   isStreaming?: boolean;
+  chatHistory?: ChatMessage[];
 }
 
 const ChatInput: React.FC<ChatInputProps> = ({ 
@@ -34,7 +36,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
   currentModel = 'Gemini 2.0 Flash',
   onModelChange,
   isLoading = false,
-  isStreaming = false
+  isStreaming = false,
+  chatHistory = []
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
@@ -94,15 +97,68 @@ const ChatInput: React.FC<ChatInputProps> = ({
   };
 
   const handleBrowsePrompts = () => {
-    // Browse prompts functionality - for now just show some suggestions
-    console.log('Browse prompts clicked');
-    const prompts = [
-      "Explain this concept to me",
-      "Summarize the main points",
-      "What are the key takeaways?",
-      "How does this relate to...?",
-      "Can you give me examples?"
-    ];
+    let prompts: string[] = [];
+    
+    // Generate contextual prompts based on chat history
+    if (chatHistory && chatHistory.length > 0) {
+      const lastMessage = chatHistory[chatHistory.length - 1];
+      const lastUserMessage = chatHistory.slice().reverse().find(msg => msg.role === 'user');
+      
+      // Contextual prompts based on conversation
+      if (lastMessage.role === 'assistant') {
+        prompts = [
+          "Can you explain that in simpler terms?",
+          "Give me a practical example of this",
+          "How can I apply this concept?",
+          "What are the next steps I should take?",
+          "Can you elaborate on this point?"
+        ];
+      } else if (lastUserMessage) {
+        const userMessageText = lastUserMessage.content.toLowerCase();
+        
+        if (userMessageText.includes('explain') || userMessageText.includes('what is')) {
+          prompts = [
+            "Can you provide more examples?",
+            "How does this work in practice?",
+            "What are the key benefits?",
+            "Are there any limitations I should know about?"
+          ];
+        } else if (userMessageText.includes('how to')) {
+          prompts = [
+            "What tools do I need for this?",
+            "What are common mistakes to avoid?",
+            "Can you break this down into steps?",
+            "How long does this typically take?"
+          ];
+        } else if (userMessageText.includes('problem') || userMessageText.includes('issue')) {
+          prompts = [
+            "What might be causing this?",
+            "How can I troubleshoot this?",
+            "Are there alternative solutions?",
+            "What should I try first?"
+          ];
+        } else {
+          prompts = [
+            "Can you expand on this topic?",
+            "What related concepts should I know?",
+            "How does this connect to what we discussed earlier?",
+            "What questions should I be asking about this?"
+          ];
+        }
+      }
+    }
+    
+    // Fallback to general prompts if no chat history
+    if (prompts.length === 0) {
+      prompts = [
+        "Explain this concept to me",
+        "Summarize the main points", 
+        "What are the key takeaways?",
+        "How does this relate to...?",
+        "Can you give me examples?"
+      ];
+    }
+    
     const randomPrompt = prompts[Math.floor(Math.random() * prompts.length)];
     onMessageChange(randomPrompt);
   };

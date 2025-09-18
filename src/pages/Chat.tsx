@@ -333,6 +333,7 @@ function Chat() {
                   currentModel={currentStreamingModel || "Gemini 2.0 Flash"}
                   isLoading={isLoading}
                   isStreaming={!!streamingMessage}
+                  chatHistory={chatHistory}
                 />
               </div>
             </div>
