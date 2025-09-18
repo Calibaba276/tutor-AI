@@ -148,6 +148,99 @@ export async function callGeminiWithRetry(
 }
 
 /**
+ * Streaming function to call Gemini with retry logic and model fallback
+ */
+export async function* callGeminiWithRetryStream(
+  primaryModel: string,
+  prompt: string,
+  images?: string[],
+  documents?: any[],
+  retryOptions: RetryOptions = DEFAULT_RETRY_OPTIONS
+): AsyncGenerator<{ text: string; model: string; isComplete: boolean }, void, unknown> {
+  const { maxRetries, baseDelay, maxDelay } = retryOptions;
+  
+  // Try primary model first, then fallback models
+  const modelsToTry = [primaryModel, ...MODEL_FALLBACK_CHAIN.filter(m => m !== primaryModel)];
+  
+  for (const modelName of modelsToTry) {
+    const retriesForThisModel = modelName === primaryModel ? maxRetries : 1;
+    
+    for (let attempt = 0; attempt <= retriesForThisModel; attempt++) {
+      try {
+        console.log(`🤖 Streaming ${modelName} (attempt ${attempt + 1}/${retriesForThisModel + 1})`);
+        
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const content = buildContentForGemini(prompt, images, documents);
+        
+        const result = await model.generateContentStream(content);
+        let fullText = '';
+        
+        for await (const chunk of result.stream) {
+          const chunkText = chunk.text();
+          if (chunkText) {
+            fullText += chunkText;
+            yield { 
+              text: chunkText, 
+              model: modelName, 
+              isComplete: false 
+            };
+          }
+        }
+        
+        console.log(`✅ Streaming success with ${modelName}`);
+        yield { 
+          text: '', 
+          model: modelName, 
+          isComplete: true 
+        };
+        return;
+        
+      } catch (error: any) {
+        const isRetryableError = 
+          error.message?.includes('503') || 
+          error.message?.includes('overloaded') ||
+          error.message?.includes('rate limit') ||
+          error.message?.includes('quota exceeded') ||
+          error.message?.includes('temporarily unavailable');
+        
+        const isLastAttempt = attempt === retriesForThisModel;
+        const isLastModel = modelName === modelsToTry[modelsToTry.length - 1];
+        
+        console.warn(`❌ ${modelName} streaming attempt ${attempt + 1} failed:`, error.message);
+        
+        // If it's not a retryable error, try next model immediately
+        if (!isRetryableError) {
+          console.log(`🔄 Switching to next model due to non-retryable error`);
+          break;
+        }
+        
+        // If this is the last attempt for the last model, throw the error
+        if (isLastAttempt && isLastModel) {
+          throw new Error(`All models failed. Last error from ${modelName}: ${error.message}`);
+        }
+        
+        // If this is the last attempt for this model, try next model
+        if (isLastAttempt) {
+          console.log(`🔄 All attempts for ${modelName} failed, trying next model`);
+          break;
+        }
+        
+        // Exponential backoff with jitter for retry
+        const delay = Math.min(
+          baseDelay * Math.pow(2, attempt) + Math.random() * 1000,
+          maxDelay
+        );
+        
+        console.log(`⏳ Retrying ${modelName} streaming in ${Math.round(delay)}ms...`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+  
+  throw new Error('All streaming models and retries exhausted');
+}
+
+/**
  * Build content object for Gemini API
  */
 function buildContentForGemini(prompt: string, images?: string[], documents?: any[]): any {

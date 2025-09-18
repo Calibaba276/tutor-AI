@@ -2,7 +2,6 @@ import React, { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   Paperclip,
-  Mic,
   Send,
   FileText,
   FileUp
@@ -19,6 +18,8 @@ interface ChatInputProps {
   documents?: File[];
   currentModel?: string;
   onModelChange?: (model: string) => void;
+  isLoading?: boolean;
+  isStreaming?: boolean;
 }
 
 const ChatInput: React.FC<ChatInputProps> = ({ 
@@ -30,8 +31,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
   onDocumentsChange,
   images = [],
   documents = [],
-  currentModel = 'Script AI v1.3',
-  onModelChange
+  currentModel = 'Gemini 2.0 Flash',
+  onModelChange,
+  isLoading = false,
+  isStreaming = false
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
@@ -39,6 +42,18 @@ const ChatInput: React.FC<ChatInputProps> = ({
   
   const handleDocumentUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
+    
+    if (files.length === 0) return;
+    
+    // Check file size (10MB limit per file)
+    const maxFileSize = 10 * 1024 * 1024; // 10MB
+    const oversizedFiles = files.filter(file => file.size > maxFileSize);
+    
+    if (oversizedFiles.length > 0) {
+      alert(`Some files are too large. Maximum file size is 10MB. Files: ${oversizedFiles.map(f => f.name).join(', ')}`);
+      return;
+    }
+    
     const imageFiles = files.filter(file => file.type.startsWith('image/'));
     const documentFiles = files.filter(file => 
       file.type === 'application/pdf' || 
@@ -51,12 +66,23 @@ const ChatInput: React.FC<ChatInputProps> = ({
       file.name.endsWith('.docx')
     );
     
+    // Check if there are any unsupported files
+    const supportedFiles = [...imageFiles, ...documentFiles];
+    const unsupportedFiles = files.filter(file => !supportedFiles.includes(file));
+    
+    if (unsupportedFiles.length > 0) {
+      alert(`Some files are not supported. Supported formats: Images (JPG, PNG, GIF, etc.), PDF, TXT, DOC, DOCX. Unsupported files: ${unsupportedFiles.map(f => f.name).join(', ')}`);
+    }
+    
     if (onImagesChange && imageFiles.length > 0) {
       onImagesChange([...images, ...imageFiles]);
     }
-    if (onDocumentsChange) {
+    if (onDocumentsChange && documentFiles.length > 0) {
       onDocumentsChange([...documents, ...documentFiles]);
     }
+    
+    // Clear the input so the same file can be selected again if needed
+    event.target.value = '';
   };
 
   const handleAttachClick = () => {
@@ -67,14 +93,18 @@ const ChatInput: React.FC<ChatInputProps> = ({
     documentInputRef.current?.click();
   };
 
-  const handleVoiceMessage = () => {
-    // Voice message functionality
-    console.log('Voice message clicked');
-  };
-
   const handleBrowsePrompts = () => {
-    // Browse prompts functionality
+    // Browse prompts functionality - for now just show some suggestions
     console.log('Browse prompts clicked');
+    const prompts = [
+      "Explain this concept to me",
+      "Summarize the main points",
+      "What are the key takeaways?",
+      "How does this relate to...?",
+      "Can you give me examples?"
+    ];
+    const randomPrompt = prompts[Math.floor(Math.random() * prompts.length)];
+    onMessageChange(randomPrompt);
   };
 
   const removeImage = (index: number) => {
@@ -102,16 +132,28 @@ const ChatInput: React.FC<ChatInputProps> = ({
               value={message}
               onChange={(e) => onMessageChange(e.target.value)}
               onKeyDown={onKeyPress}
-              placeholder="Summarize the latest"
+              placeholder={
+                isLoading || isStreaming 
+                  ? "AI is responding..." 
+                  : images.length > 0 || documents.length > 0 
+                    ? "Ask about your files or add a message..." 
+                    : "Ask me anything..."
+              }
               className="w-full bg-transparent border-0 outline-none text-gray-900 placeholder-gray-500 text-base resize-none min-h-[48px] max-h-[200px] pr-12 pb-1"
               style={{ fontFamily: 'inherit' }}
+              maxLength={maxLength}
+              disabled={isLoading || isStreaming}
             />
             
             {/* Send Button */}
             <button
               onClick={onSendMessage}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-              disabled={!message.trim()}
+              className={`absolute right-3 top-1/2 transform -translate-y-1/2 transition-colors ${
+                (message.trim() || images.length > 0 || documents.length > 0) && !isLoading && !isStreaming
+                  ? 'text-blue-600 hover:text-blue-700 cursor-pointer' 
+                  : 'text-gray-400 cursor-not-allowed'
+              }`}
+              disabled={(!message.trim() && images.length === 0 && documents.length === 0) || isLoading || isStreaming}
             >
               <Send className="w-5 h-5" />
             </button>
@@ -126,15 +168,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
                 >
                   <Paperclip className="w-4 h-4" />
                   <span className="text-sm">Attach</span>
-                </button>
-
-                <button
-                  onClick={handleVoiceMessage}
-                  className="flex items-center gap-2 text-gray-700 hover:text-gray-900"
-                  aria-label="Voice message"
-                >
-                  <Mic className="w-4 h-4" />
-                  <span className="text-sm">Voice Message</span>
                 </button>
 
                 <button

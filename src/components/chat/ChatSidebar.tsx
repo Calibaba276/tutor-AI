@@ -45,7 +45,21 @@ interface RecentItem {
   type: 'document' | 'chat';
 }
 
-const ChatSidebar: React.FC = () => {
+interface ChatSidebarProps {
+  onNewChat?: () => void;
+  onSearch?: () => void;
+  onExplore?: () => void;
+  onHistory?: () => void;
+  onFeedback?: () => void;
+}
+
+const ChatSidebar: React.FC<ChatSidebarProps> = ({
+  onNewChat,
+  onSearch,
+  onExplore, 
+  onHistory,
+  onFeedback
+}) => {
   const sidebar = useSidebar();
   const collapsed = !sidebar?.open;
   const { name: userName, isLoading: userLoading } = useUserProfile();
@@ -94,22 +108,34 @@ const ChatSidebar: React.FC = () => {
 
       <SidebarContent className="flex-1">
         <div className="p-2 space-y-1">
-          <SidebarMenuButton className="w-full justify-start">
+          <SidebarMenuButton 
+            className="w-full justify-start"
+            onClick={onNewChat}
+          >
             <Plus className="w-4 h-4" />
-            {!collapsed && <span>Add content</span>}
+            {!collapsed && <span>New Chat</span>}
           </SidebarMenuButton>
           
-          <SidebarMenuButton className="w-full justify-start">
+          <SidebarMenuButton 
+            className="w-full justify-start"
+            onClick={onSearch}
+          >
             <Search className="w-4 h-4" />
             {!collapsed && <span>Search</span>}
           </SidebarMenuButton>
           
-          <SidebarMenuButton className="w-full justify-start">
+          <SidebarMenuButton 
+            className="w-full justify-start"
+            onClick={onExplore}
+          >
             <Compass className="w-4 h-4" />
             {!collapsed && <span>Explore</span>}
           </SidebarMenuButton>
           
-          <SidebarMenuButton className="w-full justify-start">
+          <SidebarMenuButton 
+            className="w-full justify-start"
+            onClick={onHistory}
+          >
             <History className="w-4 h-4" />
             {!collapsed && <span>History</span>}
           </SidebarMenuButton>
@@ -144,7 +170,10 @@ const ChatSidebar: React.FC = () => {
               <SidebarGroupContent className="px-2">
                 <SidebarMenu>
                   <SidebarMenuItem>
-                    <SidebarMenuButton className="w-full justify-start">
+                    <SidebarMenuButton 
+                      className="w-full justify-start"
+                      onClick={onFeedback}
+                    >
                       <HelpCircle className="w-4 h-4" />
                       <span className="text-sm">Feedback</span>
                     </SidebarMenuButton>

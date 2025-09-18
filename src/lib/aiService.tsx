@@ -1,4 +1,4 @@
-import { getModelForInput, detectInputType, GEMINI_MODELS, callGeminiWithRetry } from './geminiCall';
+import { getModelForInput, detectInputType, GEMINI_MODELS, callGeminiWithRetry, callGeminiWithRetryStream } from './geminiCall';
 import supabase from './supaClient';
 import MemoryService, { MemoryContext, ComprehensiveMemoryContext } from './memoryService';
 
@@ -6,6 +6,12 @@ export interface AIResponse {
   text: string;
   model: string;
   inputType: 'text' | 'image' | 'multimodal' | 'document';
+}
+
+export interface AIStreamChunk {
+  text: string;
+  model: string;
+  isComplete: boolean;
 }
 
 export interface ChatMessage {
@@ -16,6 +22,7 @@ export interface ChatMessage {
   timestamp: Date;
   isError?: boolean;
   model?: string;
+  isStreaming?: boolean;
 }
 
 export interface DocumentContext {
@@ -25,6 +32,296 @@ export interface DocumentContext {
 }
 
 export class AIService {
+
+  private static async *processTextInputStream(
+    message: string, 
+    model: any, 
+    documentContext?: DocumentContext[],
+    comprehensiveMemory?: ComprehensiveMemoryContext,
+    userContext?: string,
+    isDocumentQuery: boolean = false
+  ): AsyncGenerator<AIStreamChunk, void, unknown> {
+    try {
+      let finalPrompt: string;
+      
+      if (isDocumentQuery && documentContext && documentContext.length > 0) {
+        const contextString = documentContext.map(doc => 
+          `${doc.name}: ${doc.content}`
+        ).join('\n\n');
+        
+        finalPrompt = `Hi! I'll help you with your question using the documents you've shared.
+
+Documents:
+${contextString}
+
+Your question: ${message}
+
+I'll give you a clear answer based on these documents and let you know if I'm adding anything from my general knowledge.`;
+      } else if (comprehensiveMemory && (comprehensiveMemory.rawMessages.length > 0 || comprehensiveMemory.conversationSummaries.length > 0)) {
+        // Use comprehensive memory context
+        let memoryContextString = '';
+        
+        // Add conversation summaries first
+        if (comprehensiveMemory.conversationSummaries.length > 0) {
+          const summariesText = comprehensiveMemory.conversationSummaries
+            .map(summary => `Summary: ${summary.summary}`)
+            .join('\n');
+          memoryContextString += `Previous conversations:\n${summariesText}\n\n`;
+        }
+        
+        // Add recent raw messages for immediate context
+        if (comprehensiveMemory.rawMessages.length > 0) {
+          const recentMessages = comprehensiveMemory.rawMessages
+            .slice(-5) // Last 5 messages for immediate context
+            .map(msg => `${msg.role}: ${msg.message}`)
+            .join('\n');
+          memoryContextString += `Recent messages:\n${recentMessages}\n\n`;
+        }
+        
+        finalPrompt = `Hi again! Based on our conversation history and your new question, let me help you out.
+
+${memoryContextString}Your question: ${message}
+
+I'll connect this to what we've talked about before and give you a helpful answer.`;
+      } else {
+        // General queries - minimal context
+        let contextNote = '';
+        if (comprehensiveMemory && comprehensiveMemory.rawMessages.length > 0) {
+          const recentContext = comprehensiveMemory.rawMessages
+            .slice(-2) // Just last 2 messages for subtle context
+            .map(msg => msg.message)
+            .join(' ');
+          contextNote = ` Since we've been discussing topics related to your previous questions, I'll keep that context in mind.`;
+        }
+
+        finalPrompt = `You're a helpful, friendly tutor. Answer questions naturally and conversationally, like a human would. Keep responses concise unless the question specifically needs a detailed explanation. Be encouraging but not overly enthusiastic.${contextNote}
+
+Question: ${message}
+
+Give a natural, helpful response.`;
+      }
+      
+      // Use the new streaming function
+      const stream = callGeminiWithRetryStream(
+        GEMINI_MODELS.TEXT,
+        finalPrompt,
+        undefined, // no images
+        documentContext // pass documents for context
+      );
+      
+      for await (const chunk of stream) {
+        yield chunk;
+      }
+      
+    } catch (error) {
+      console.error('Error processing text input stream:', error);
+      throw new Error(`Failed to process text input stream: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  private static async *processImageInputStream(images: File[], model: any): AsyncGenerator<AIStreamChunk, void, unknown> {
+    try {
+      // Convert images to base64 strings for the retry function
+      const imageBase64Array = await Promise.all(
+        images.map(async (image) => {
+          const arrayBuffer = await image.arrayBuffer();
+          const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+          return `data:${image.type};base64,${base64}`;
+        })
+      );
+      
+      const prompt = `Hi! I'll take a look at your image and help explain what I see. Let me analyze this for you and give you a clear, helpful response.`;
+
+      // Use the new streaming function
+      const stream = callGeminiWithRetryStream(
+        GEMINI_MODELS.IMAGE_ANALYSIS,
+        prompt,
+        imageBase64Array
+      );
+      
+      for await (const chunk of stream) {
+        yield chunk;
+      }
+      
+    } catch (error) {
+      console.error('Error processing image input stream:', error);
+      throw new Error(`Failed to process image input stream: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  private static async *processMultimodalInputStream(
+    message: string, 
+    images: File[], 
+    model: any, 
+    documentContext?: DocumentContext[],
+    comprehensiveMemory?: ComprehensiveMemoryContext,
+    userContext?: string,
+    isDocumentQuery: boolean = false
+  ): AsyncGenerator<AIStreamChunk, void, unknown> {
+    try {
+      // Convert images to base64 strings for the retry function
+      const imageBase64Array = await Promise.all(
+        images.map(async (image) => {
+          const arrayBuffer = await image.arrayBuffer();
+          const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+          return `data:${image.type};base64,${base64}`;
+        })
+      );
+
+      let finalPrompt: string;
+      
+      if (isDocumentQuery && documentContext && documentContext.length > 0) {
+        const contextString = documentContext.map(doc => 
+          `${doc.name}: ${doc.content}`
+        ).join('\n\n');
+        
+        finalPrompt = `I'll analyze your images and use the information from your documents to give you a helpful answer.
+
+Documents:
+${contextString}
+
+Your question: ${message}
+
+Let me look at the images and connect them with your document information.`;
+      } else if (comprehensiveMemory && (comprehensiveMemory.rawMessages.length > 0 || comprehensiveMemory.conversationSummaries.length > 0)) {
+        // Use comprehensive memory for images + conversation context
+        let memoryContextString = '';
+        
+        if (comprehensiveMemory.conversationSummaries.length > 0) {
+          const summariesText = comprehensiveMemory.conversationSummaries
+            .map(summary => `Summary: ${summary.summary}`)
+            .join('\n');
+          memoryContextString += `Previous conversations:\n${summariesText}\n\n`;
+        }
+        
+        if (comprehensiveMemory.rawMessages.length > 0) {
+          const recentMessages = comprehensiveMemory.rawMessages
+            .slice(-3) // Last 3 messages for context
+            .map(msg => `${msg.role}: ${msg.message}`)
+            .join('\n');
+          memoryContextString += `Recent messages:\n${recentMessages}\n\n`;
+        }
+        
+        finalPrompt = `Hi again! I'll analyze these images while considering our conversation history.
+
+${memoryContextString}Your question: ${message}
+
+Let me look at the images and connect them to what we've discussed.`;
+      } else {
+        // General image analysis
+        let contextNote = '';
+        if (comprehensiveMemory && comprehensiveMemory.rawMessages.length > 0) {
+          contextNote = ` I'll keep our previous conversation in mind as I analyze these images.`;
+        }
+
+        finalPrompt = `You're a helpful tutor analyzing images with text. Be conversational and natural. Answer the question about the images clearly and concisely unless more detail is specifically needed.${contextNote}
+
+Question: ${message}
+
+Analyze the images and give a helpful response.`;
+      }
+
+      // Use the new streaming function
+      const stream = callGeminiWithRetryStream(
+        GEMINI_MODELS.MULTIMODAL,
+        finalPrompt,
+        imageBase64Array,
+        documentContext
+      );
+
+      for await (const chunk of stream) {
+        yield chunk;
+      }
+      
+    } catch (error) {
+      console.error('Error processing multimodal input stream:', error);
+      throw new Error(`Failed to process multimodal input stream: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  static async *processMessageStream(
+    message: string, 
+    images: File[] = [], 
+    documents: File[] = [],
+    selectedModel?: keyof typeof GEMINI_MODELS,
+    useUploadedDocuments: boolean = true,
+    conversationId?: string,
+    userContext?: string
+  ): AsyncGenerator<AIStreamChunk, void, unknown> {
+    // Determine input type based on available content
+    let inputType: 'text' | 'image' | 'multimodal' | 'document';
+    
+    if (documents.length > 0 && images.length > 0) {
+      inputType = 'multimodal';
+    } else if (documents.length > 0) {
+      inputType = 'document';
+    } else if (images.length > 0) {
+      inputType = 'image';
+    } else {
+      inputType = 'text';
+    }
+    
+    const model = getModelForInput(inputType === 'document' ? 'text' : inputType);
+    
+    let documentContext: DocumentContext[] = [];
+    let comprehensiveMemory: ComprehensiveMemoryContext | null = null;
+
+    // Check if user is asking about documents/files
+    const isDocumentQuery = this.isAskingAboutDocuments(message);
+
+    // Get documents if needed
+    if (isDocumentQuery && useUploadedDocuments) {
+      documentContext = await this.searchUploadedDocuments(message);
+    }
+
+    // NEW COMPREHENSIVE MEMORY APPROACH: Always get ALL context
+    if (conversationId) {
+      try {
+        comprehensiveMemory = await MemoryService.getComprehensiveMemoryContext(conversationId);
+      } catch (error) {
+        console.error('Error retrieving comprehensive memory:', error);
+      }
+    }
+
+    // Store user message and handle memory operations
+    if (conversationId) {
+      try {
+        // Store user message first
+        const userResult = await MemoryService.storeRawMessage(conversationId, 'user', message);
+        
+        // Check if we should trigger summarization
+        if (userResult.shouldSummarize) {
+          MemoryService.triggerSmartSummarization(conversationId).catch(error => {
+            console.error('Background smart summarization failed:', error);
+          });
+        }
+
+        // Skip reference tracking for now to avoid errors
+        // TODO: Re-enable after testing basic functionality
+        
+      } catch (error) {
+        console.error('Error with memory operations:', error);
+        // Don't let memory errors break the main response
+      }
+    }
+    
+    switch (inputType) {
+      case 'text':
+        yield* this.processTextInputStream(message, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
+        break;
+      case 'image':
+        yield* this.processImageInputStream(images, model);
+        break;
+      case 'multimodal':
+        yield* this.processMultimodalInputStream(message, images, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
+        break;
+      case 'document':
+        yield* this.processTextInputStream(message, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
+        break;
+      default:
+        yield* this.processTextInputStream(message, model, documentContext, comprehensiveMemory, userContext, isDocumentQuery);
+    }
+  }
 
   private static async processTextInput(
     message: string, 

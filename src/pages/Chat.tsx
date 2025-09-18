@@ -19,6 +19,8 @@ function Chat() {
   const [activeTab, setActiveTab] = useState('chat');
   const [isLoading, setIsLoading] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [streamingMessage, setStreamingMessage] = useState('');
+  const [currentStreamingModel, setCurrentStreamingModel] = useState('');
   const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
   const [leftPanelWidth, setLeftPanelWidth] = useState(50); // Percentage
   const [isResizing, setIsResizing] = useState(false);
@@ -30,120 +32,146 @@ function Chat() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleSendMessage = async () => {
-    if (message.trim() || images.length > 0) {
-      setIsLoading(true);
+    if (!message.trim() && images.length === 0 && documents.length === 0) return;
+    if (isLoading || streamingMessage) return; // Prevent sending while already processing
+    
+    setIsLoading(true);
+    setStreamingMessage('');
+    setCurrentStreamingModel('');
+    
+    try {
+      // Add user message to chat
+      const userMessage: ChatMessage = {
+        role: 'user',
+        content: message,
+        images: images.length > 0 ? images : undefined,
+        timestamp: new Date(),
+      };
       
-      try {
-        // Add user message to chat
-        const userMessage: ChatMessage = {
-          role: 'user',
-          content: message,
-          images: images.length > 0 ? images : undefined,
-          timestamp: new Date(),
-        };
-        
-        setChatHistory(prev => [...prev, userMessage]);
-        
-        // Process with AI using the appropriate model based on input type
-        // Get user learning context from onboarding data
-        const userContext = await getUserLearningContext();
-        
-        // Pass conversationId to enable memory functionality
-        const aiResponse = await AIService.processMessage(
-          message, 
-          images, 
-          documents, 
-          'TEXT', 
-          true, // useUploadedDocuments
-          conversationId, // Enable memory for this conversation
-          userContext || undefined // Pass user learning context
-        );
-        
-        // Add AI response to chat
-        const assistantMessage: ChatMessage = {
-          role: 'assistant',
-          content: aiResponse.text,
-          timestamp: new Date(),
-          model: aiResponse.model,
-        };
-        
-        setChatHistory(prev => [...prev, assistantMessage]);
-        
-        // Check if AI response should be saved to memory
-        const memoryCheck = MemoryService.shouldSaveAIResponse(aiResponse.text, message);
-        console.log('🧠 Memory check:', memoryCheck);
-        
-        if (memoryCheck.shouldSave) {
-          try {
-            const memoryResult = await MemoryService.storeAIResponse(
-              conversationId,
-              aiResponse.text,
-              memoryCheck.isUserRequested,
-              memoryCheck.isLongResponse
-            );
-            
-            if (memoryResult.success) {
-              console.log('✅ AI response saved to memory:', memoryResult.summaryId);
-              
-              // Show success toast with different messages based on criteria
-              if (memoryCheck.isUserRequested) {
-                toast.success('💾 Saved to memory as requested!', {
-                  description: 'This AI response has been stored for future reference.'
-                });
-              } else {
-                toast.success('🧠 Detailed response saved to memory', {
-                  description: 'This comprehensive response has been automatically stored.'
-                });
-              }
-            } else {
-              console.warn('⚠️ Failed to save AI response to memory:', memoryResult.error);
-              toast.error('Failed to save response to memory');
-            }
-          } catch (error) {
-            console.error('❌ Error saving AI response to memory:', error);
-            toast.error('Error saving response to memory');
-          }
+      setChatHistory(prev => [...prev, userMessage]);
+      
+      // Get user learning context from onboarding data
+      const userContext = await getUserLearningContext();
+      
+      // Clear input immediately
+      const currentMessage = message;
+      const currentImages = [...images];
+      const currentDocuments = [...documents];
+      setMessage('');
+      setImages([]);
+      setDocuments([]);
+      
+      // Start streaming
+      let fullResponse = '';
+      let responseModel = '';
+      
+      // Process with AI using streaming
+      const stream = AIService.processMessageStream(
+        currentMessage, 
+        currentImages, 
+        currentDocuments, 
+        'TEXT', 
+        true, // useUploadedDocuments
+        conversationId, // Enable memory for this conversation
+        userContext || undefined // Pass user learning context
+      );
+      
+      for await (const chunk of stream) {
+        if (chunk.isComplete) {
+          responseModel = chunk.model;
+          setStreamingMessage('');
+          setCurrentStreamingModel('');
+          break;
         } else {
-          console.log('ℹ️ AI response not saved to memory:', memoryCheck.reason);
+          fullResponse += chunk.text;
+          setStreamingMessage(fullResponse);
+          setCurrentStreamingModel(chunk.model);
         }
-        
-        // Clear input
-        setMessage('');
-        setImages([]);
-        setDocuments([]);
-        
-      } catch (error) {
-        console.error('Error processing message:', error);
-        
-        // User-friendly error messages
-        let errorMessage = 'Sorry, I encountered an error. Please try again.';
-        const errorString = error instanceof Error ? error.message : String(error);
-        
-        if (errorString.includes('overloaded') || errorString.includes('503')) {
-          errorMessage = '🔄 AI service is busy. I tried backup models but they\'re all overloaded. Please try again in a moment.';
-        } else if (errorString.includes('rate limit')) {
-          errorMessage = '⏱️ Rate limit reached. Please wait a moment and try again.';
-        } else if (errorString.includes('API_KEY') || errorString.includes('permission')) {
-          errorMessage = '🔑 API configuration issue. Please contact support.';
-        } else if (errorString.includes('All models failed')) {
-          errorMessage = '❌ All AI models are currently unavailable. Please try again in a few minutes.';
-        } else if (errorString.includes('quota exceeded')) {
-          errorMessage = '📊 API quota exceeded. Please try again later.';
-        }
-
-        // Add error message to chat
-        const errorMessage_chat: ChatMessage = {
-          role: 'assistant',
-          content: errorMessage,
-          timestamp: new Date(),
-          isError: true
-        };
-
-        setChatHistory(prev => [...prev, errorMessage_chat]);
-        toast.error(errorMessage);
-      } finally {
-        setIsLoading(false);
       }
+      
+      // Add final AI response to chat
+      const assistantMessage: ChatMessage = {
+        role: 'assistant',
+        content: fullResponse,
+        timestamp: new Date(),
+        model: responseModel,
+      };
+      
+      setChatHistory(prev => [...prev, assistantMessage]);
+      
+      // Check if AI response should be saved to memory
+      const memoryCheck = MemoryService.shouldSaveAIResponse(fullResponse, currentMessage);
+      console.log('🧠 Memory check:', memoryCheck);
+      
+      if (memoryCheck.shouldSave) {
+        try {
+          const memoryResult = await MemoryService.storeAIResponse(
+            conversationId,
+            fullResponse,
+            memoryCheck.isUserRequested,
+            memoryCheck.isLongResponse
+          );
+          
+          if (memoryResult.success) {
+            console.log('✅ AI response saved to memory:', memoryResult.summaryId);
+            
+            // Show success toast with different messages based on criteria
+            if (memoryCheck.isUserRequested) {
+              toast.success('💾 Saved to memory as requested!', {
+                description: 'This AI response has been stored for future reference.'
+              });
+            } else {
+              toast.success('🧠 Detailed response saved to memory', {
+                description: 'This comprehensive response has been automatically stored.'
+              });
+            }
+          } else {
+            console.warn('⚠️ Failed to save AI response to memory:', memoryResult.error);
+            toast.error('Failed to save response to memory');
+          }
+        } catch (error) {
+          console.error('❌ Error saving AI response to memory:', error);
+          toast.error('Error saving response to memory');
+        }
+      } else {
+        console.log('ℹ️ AI response not saved to memory:', memoryCheck.reason);
+      }
+      
+    } catch (error) {
+      console.error('Error processing message:', error);
+      
+      // Clear streaming state on error
+      setStreamingMessage('');
+      setCurrentStreamingModel('');
+      
+      // User-friendly error messages
+      let errorMessage = 'Sorry, I encountered an error. Please try again.';
+      const errorString = error instanceof Error ? error.message : String(error);
+      
+      if (errorString.includes('overloaded') || errorString.includes('503')) {
+        errorMessage = '🔄 AI service is busy. I tried backup models but they\'re all overloaded. Please try again in a moment.';
+      } else if (errorString.includes('rate limit')) {
+        errorMessage = '⏱️ Rate limit reached. Please wait a moment and try again.';
+      } else if (errorString.includes('API_KEY') || errorString.includes('permission')) {
+        errorMessage = '🔑 API configuration issue. Please contact support.';
+      } else if (errorString.includes('All models failed')) {
+        errorMessage = '❌ All AI models are currently unavailable. Please try again in a few minutes.';
+      } else if (errorString.includes('quota exceeded')) {
+        errorMessage = '📊 API quota exceeded. Please try again later.';
+      }
+
+      // Add error message to chat
+      const errorMessage_chat: ChatMessage = {
+        role: 'assistant',
+        content: errorMessage,
+        timestamp: new Date(),
+        isError: true
+      };
+
+      setChatHistory(prev => [...prev, errorMessage_chat]);
+      toast.error(errorMessage);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -156,6 +184,37 @@ function Chat() {
 
   const handleActionClick = (action: string) => {
     console.log('Action clicked:', action);
+  };
+
+  const handleNewChat = () => {
+    // Clear current chat and start fresh
+    setChatHistory([]);
+    setMessage('');
+    setImages([]);
+    setDocuments([]);
+    setStreamingMessage('');
+    setCurrentStreamingModel('');
+    toast.success('Started new chat!');
+  };
+
+  const handleSearch = () => {
+    // TODO: Implement search functionality
+    toast.info('Search functionality coming soon!');
+  };
+
+  const handleExplore = () => {
+    // TODO: Implement explore functionality  
+    toast.info('Explore functionality coming soon!');
+  };
+
+  const handleHistory = () => {
+    // TODO: Implement history functionality
+    toast.info('Chat history functionality coming soon!');
+  };
+
+  const handleFeedback = () => {
+    // TODO: Implement feedback functionality
+    toast.info('Thanks for wanting to give feedback! Feature coming soon.');
   };
 
   const handleImagesChange = (newImages: File[]) => {
@@ -205,7 +264,13 @@ function Chat() {
   return (
     <SidebarProvider defaultOpen={true}>
       <div className="min-h-screen flex w-full bg-background">
-        <ChatSidebar />
+        <ChatSidebar 
+          onNewChat={handleNewChat}
+          onSearch={handleSearch}
+          onExplore={handleExplore}
+          onHistory={handleHistory}
+          onFeedback={handleFeedback}
+        />
         
         <SidebarInset className="flex flex-col h-screen flex-1">
           <ChatHeader 
@@ -251,6 +316,7 @@ function Chat() {
                   onActionClick={handleActionClick}
                   chatHistory={chatHistory}
                   isLoading={isLoading}
+                  streamingMessage={streamingMessage}
                 />
               </div>
 
@@ -264,7 +330,9 @@ function Chat() {
                   onDocumentsChange={handleDocumentsChange}
                   images={images}
                   documents={documents}
-                  currentModel="Script AI v1.3"
+                  currentModel={currentStreamingModel || "Gemini 2.0 Flash"}
+                  isLoading={isLoading}
+                  isStreaming={!!streamingMessage}
                 />
               </div>
             </div>

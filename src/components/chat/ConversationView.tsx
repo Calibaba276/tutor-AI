@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ChatMessage } from '@/lib/aiService';
 import { Button } from '@/components/ui/button';
 import { FileText, Lightbulb, MessageCircle } from 'lucide-react';
@@ -7,14 +7,22 @@ interface ConversationViewProps {
   chatHistory: ChatMessage[];
   isLoading: boolean;
   onActionClick: (action: string) => void;
+  streamingMessage?: string;
 }
 
 const ConversationView: React.FC<ConversationViewProps> = ({ 
   chatHistory, 
   isLoading, 
-  onActionClick 
+  onActionClick,
+  streamingMessage 
 }) => {
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasDocuments = chatHistory.some(msg => msg.documents && msg.documents.length > 0);
+
+  // Auto-scroll to bottom when new messages or streaming content arrives
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatHistory.length, streamingMessage]);
 
   if (chatHistory.length === 0) {
     return (
@@ -82,7 +90,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({
           >
             <div className="flex items-start space-x-2">
               <div className="flex-1">
-                <p className="text-sm">{message.content}</p>
+                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
                 
                 {/* Show attached files info */}
                 {(message.images && message.images.length > 0 || message.documents && message.documents.length > 0) && (
@@ -107,17 +115,33 @@ const ConversationView: React.FC<ConversationViewProps> = ({
             
             <div className="text-xs opacity-75 mt-2 flex justify-between items-center">
               <span>{message.timestamp.toLocaleTimeString()}</span>
-              {message.role === 'assistant' && message.model && !message.isError && (
-                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
-                  {message.model}
-                </span>
-              )}
             </div>
           </div>
         </div>
       ))}
       
-      {isLoading && (
+      {/* Show streaming message */}
+      {streamingMessage && (
+        <div className="flex justify-start">
+          <div className="bg-white border border-gray-200 rounded-lg p-3 max-w-[80%]">
+            <div className="flex items-start space-x-2">
+              <div className="flex-1">
+                <p className="text-sm whitespace-pre-wrap">{streamingMessage}</p>
+                <div className="flex items-center space-x-2 mt-2">
+                  <div className="flex space-x-1">
+                    <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce"></div>
+                    <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                    <div className="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                  </div>
+                  <span className="text-xs text-gray-500">AI is typing...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {isLoading && !streamingMessage && (
         <div className="flex justify-start">
           <div className="bg-white border border-gray-200 rounded-lg p-3">
             <div className="flex items-center space-x-2">
@@ -127,6 +151,9 @@ const ConversationView: React.FC<ConversationViewProps> = ({
           </div>
         </div>
       )}
+      
+      {/* Auto-scroll anchor */}
+      <div ref={messagesEndRef} />
     </div>
   );
 };
