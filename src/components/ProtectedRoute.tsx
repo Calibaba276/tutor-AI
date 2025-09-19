@@ -14,7 +14,7 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   requireAuth = true,
-  redirectTo = '/login'
+  redirectTo = '/'
 }) => {
   const { user, session, isLoading, error, checkSession, signOut } = useAuth();
   const location = useLocation();
@@ -51,9 +51,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   // If authentication is required but user is not authenticated
   if (requireAuth && !user) {
-    // Save the attempted location for redirect after login
-    const currentPath = location.pathname + location.search;
-    return <Navigate to={`${redirectTo}?redirect=${encodeURIComponent(currentPath)}`} replace />;
+    // Send unauthenticated users to home page
+    return <Navigate to={redirectTo} replace />;
   }
 
   // If user is authenticated but trying to access login/signup pages, route based on onboarding table

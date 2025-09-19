@@ -85,7 +85,7 @@ export const useAuth = () => {
           const refreshSuccess = await refreshToken();
           
           if (!refreshSuccess) {
-            // Refresh failed, clear session and redirect to login
+            // Refresh failed, clear session and redirect to home
             await supabase.auth.signOut();
             setAuthState({
               user: null,
@@ -93,7 +93,7 @@ export const useAuth = () => {
               isLoading: false,
               error: 'Your session has expired. Please sign in again.',
             });
-            navigate('/login');
+            navigate('/');
             return;
           }
         } else {
@@ -108,7 +108,7 @@ export const useAuth = () => {
                 isLoading: false,
                 error: 'Session invalid. Please sign in again.',
               });
-              navigate('/login');
+              navigate('/');
               return;
             }
           } catch (e) {
@@ -119,7 +119,7 @@ export const useAuth = () => {
               isLoading: false,
               error: 'Session invalid. Please sign in again.',
             });
-            navigate('/login');
+            navigate('/');
             return;
           }
 

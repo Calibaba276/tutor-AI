@@ -24,7 +24,8 @@ export const useUserProfile = (): UserProfile => {
       }
 
       try {
-        setProfile(prev => ({ ...prev, isLoading: true, error: null }));
+        // Only show loading on first load; avoid flicker on background refetches
+        setProfile(prev => ({ ...prev, isLoading: prev.name == null, error: null }));
 
         // First, try to get name from onboarding data
         const { data: onboardingData, error: onboardingError } = await supabase
@@ -70,7 +71,9 @@ export const useUserProfile = (): UserProfile => {
     };
 
     fetchUserProfile();
-  }, [user]);
+    // Only refetch when the authenticated user ID actually changes,
+    // not on every session refresh that replaces the user object reference.
+  }, [user?.id]);
 
   return profile;
 };

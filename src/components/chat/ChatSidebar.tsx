@@ -117,12 +117,10 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
 
   const handleDeleteSpace = async (spaceId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm('Are you sure you want to delete this space?')) {
-      await removeSpace(spaceId);
-      // Redirect to new chat after deletion
-      if (onNewChat) {
-        onNewChat();
-      }
+    await removeSpace(spaceId);
+    // Redirect to new chat after deletion
+    if (onNewChat) {
+      onNewChat();
     }
   };
 
