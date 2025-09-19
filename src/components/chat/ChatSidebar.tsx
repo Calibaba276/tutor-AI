@@ -51,6 +51,7 @@ interface ChatSidebarProps {
   onHistory?: () => void;
   onFeedback?: () => void;
   onSpaceSelect?: (space: ConversationSpace) => void;
+  onOpenSettings?: () => void;
 }
 
 const ChatSidebar: React.FC<ChatSidebarProps> = ({
@@ -59,7 +60,8 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
   onExplore, 
   onHistory,
   onFeedback,
-  onSpaceSelect
+  onSpaceSelect,
+  onOpenSettings
 }) => {
   const sidebar = useSidebar();
   const collapsed = !sidebar?.open;
@@ -318,7 +320,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onOpenSettings && onOpenSettings()}>
               <Settings className="w-4 h-4 mr-2" />
               Settings
             </DropdownMenuItem>

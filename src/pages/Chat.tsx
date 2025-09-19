@@ -7,6 +7,7 @@ import ConversationView from '@/components/chat/ConversationView';
 import DocumentsView from '@/components/chat/DocumentsView';
 import ChatInput from '@/components/chat/ChatInput';
 import WelcomeScreen from '@/components/chat/WelcomeScreen';
+import SettingsDialog from '@/components/settings/SettingsDialog';
 import { AIService, ChatMessage } from '@/lib/aiService';
 import MemoryService from '@/lib/memoryService';
 import { getUserLearningContext } from '@/lib/onboardingRepo';
@@ -32,6 +33,7 @@ function Chat() {
   const [conversationId, setConversationId] = useState(() => crypto.randomUUID()); // Generate unique conversation ID
   const containerRef = useRef<HTMLDivElement>(null);
   const { createNewSpace, createNewSpaceFromConversation, updateSpaceChatHistory, markSpaceAccessed } = useSpaces();
+  const [openSettings, setOpenSettings] = useState(false);
 
   const handleSendMessage = async () => {
     if (!message.trim() && images.length === 0 && documents.length === 0) return;
@@ -341,6 +343,7 @@ function Chat() {
           onHistory={handleHistory}
           onFeedback={handleFeedback}
           onSpaceSelect={handleSpaceSelect}
+          onOpenSettings={() => setOpenSettings(true)}
         />
         
         <SidebarInset className="flex flex-col h-screen flex-1">
@@ -436,6 +439,8 @@ function Chat() {
             </div>
           )}
         </SidebarInset>
+        {/* Settings Modal */}
+        <SettingsDialog open={openSettings} onOpenChange={setOpenSettings} />
       </div>
     </SidebarProvider>
   );
