@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { useTheme } from 'next-themes';
 
 type Personality = 'default' | 'creative' | 'precise' | 'friendly' | 'direct';
 
@@ -23,7 +24,7 @@ type SettingsState = {
 };
 
 const DEFAULTS: SettingsState = {
-  enableCustomization: true,
+  enableCustomization: false,
   personality: 'default',
   styles: ['Straight shooting', 'Encouraging'],
   nickname: '',
@@ -42,6 +43,8 @@ export interface SettingsDialogProps {
 export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) => {
   const { toast } = useToast();
   const [state, setState] = React.useState<SettingsState>(DEFAULTS);
+  const controlsDisabled = true; // Feature not available yet
+  const { theme = 'system', setTheme } = useTheme();
 
   React.useEffect(() => {
     try {
@@ -76,12 +79,13 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        {/* Blurred "goo" overlay */}
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-white/20 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0">
+        {/* Blurred overlay that respects theme (darker in dark mode) */}
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30 dark:bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -top-10 left-1/4 h-72 w-72 rounded-full bg-pink-300/30 blur-xl" />
-            <div className="absolute top-1/3 -left-10 h-72 w-72 rounded-full bg-blue-300/30 blur-xl" />
-            <div className="absolute bottom-0 right-1/5 h-80 w-80 rounded-full bg-amber-300/30 blur-xl" />
+            {/* Softer, subtler blobs in dark mode to avoid bright wash */}
+            <div className="absolute -top-10 left-1/4 h-72 w-72 rounded-full bg-pink-300/30 dark:bg-pink-400/10 blur-xl" />
+            <div className="absolute top-1/3 -left-10 h-72 w-72 rounded-full bg-blue-300/30 dark:bg-blue-400/10 blur-xl" />
+            <div className="absolute bottom-0 right-1/5 h-80 w-80 rounded-full bg-amber-300/30 dark:bg-amber-400/10 blur-xl" />
           </div>
         </Dialog.Overlay>
 
@@ -99,6 +103,30 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
             <p className="text-sm text-muted-foreground">Customize how Tutor AI responds to you.</p>
           </div>
 
+          {/* Appearance / Theme */}
+          <Card className="mb-0">
+            <CardHeader className="px-3 py-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Appearance</CardTitle>
+                <div className="max-w-xs">
+                  <Select value={theme} onValueChange={(v) => setTheme(v as 'light' | 'dark' | 'system')}>
+                    <SelectTrigger id="theme">
+                      <SelectValue placeholder="System" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="system">System</SelectItem>
+                      <SelectItem value="light">Light</SelectItem>
+                      <SelectItem value="dark">Dark</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="px-3 py-2 -mt-4">
+              <p className="text-sm text-muted-foreground">Choose how tutor.ai looks on your device. System follows your OS appearance.</p>
+            </CardContent>
+          </Card>
+
           <Card className="mb-1">
             <CardHeader className="p-4 py-3">
               <div className="flex items-center justify-between">
@@ -106,8 +134,8 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   <CardTitle className="text-base">Enable customization</CardTitle>
                 </div>
                 <Switch
-                  checked={state.enableCustomization}
-                  onCheckedChange={(v) => setState((s) => ({ ...s, enableCustomization: Boolean(v) }))}
+                  checked={false}
+                  disabled
                   aria-label="Enable customization"
                 />
               </div>
@@ -123,7 +151,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     value={state.personality}
                     onValueChange={(v: Personality) => setState((s) => ({ ...s, personality: v }))}
                   >
-                    <SelectTrigger id="personality">
+                    <SelectTrigger id="personality" disabled={controlsDisabled} className={controlsDisabled ? 'opacity-60 cursor-not-allowed' : ''}>
                       <SelectValue placeholder="Default" />
                     </SelectTrigger>
                     <SelectContent>
@@ -149,6 +177,7 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                   value={state.customInstructions}
                   onChange={(e) => setState((s) => ({ ...s, customInstructions: e.target.value }))}
                   className="mb-2"
+                  disabled={controlsDisabled}
                 />
                 <div className="flex flex-wrap gap-2">
                   {STYLE_PRESETS.map((s) => {
@@ -157,8 +186,9 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                       <Badge
                         key={s}
                         variant={active ? 'default' : 'secondary'}
-                        className={active ? '' : 'cursor-pointer'}
-                        onClick={() => toggleStyle(s)}
+                        className={`${active ? '' : 'cursor-pointer'} ${controlsDisabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+                        onClick={() => { if (!controlsDisabled) toggleStyle(s); }}
+                        aria-disabled={controlsDisabled}
                       >
                         {s}
                       </Badge>
@@ -184,13 +214,14 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChan
                     value={state.nickname}
                     onChange={(e) => setState((s) => ({ ...s, nickname: e.target.value }))}
                     className="w-full"
+                    disabled={controlsDisabled}
                   />
                 </div>
               </div>
 
               <div className="mt-4 flex items-center gap-3">
-                <Button onClick={handleSave}>Save</Button>
-                <Button variant="secondary" onClick={handleReset}>Reset</Button>
+                <Button onClick={handleSave} disabled>Save</Button>
+                <Button variant="secondary" onClick={handleReset} disabled>Reset</Button>
               </div>
             </CardContent>
           </Card>

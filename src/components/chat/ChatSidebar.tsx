@@ -43,6 +43,7 @@ import { useUserProfile } from '@/hooks/useUserProfile';
 import { useAuth } from '@/hooks/useAuth';
 import { useSpaces } from '@/hooks/useSpaces';
 import { ConversationSpace } from '@/lib/spacesRepo';
+import { useTheme } from 'next-themes';
 
 interface ChatSidebarProps {
   onNewChat?: () => void;
@@ -68,6 +69,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
   const { name: userName, isLoading: userLoading } = useUserProfile();
   const { signOut } = useAuth();
   const { spaces, isLoading: spacesLoading, updateSpaceTitle, removeSpace } = useSpaces();
+  const { theme, setTheme, resolvedTheme } = useTheme();
   const [isDarkMode, setIsDarkMode] = React.useState(false);
   const [editingSpaceId, setEditingSpaceId] = React.useState<string | null>(null);
   const [editingTitle, setEditingTitle] = React.useState('');
@@ -110,7 +112,9 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
   };
 
   const handleSaveEdit = async (spaceId: string) => {
-    if (editingTitle.trim() && editingTitle !== editingTitle) {
+    // Only save if title actually changed; find original
+    const original = spaces.find(s => s.id === spaceId)?.title ?? '';
+    if (editingTitle.trim() && editingTitle.trim() !== original.trim()) {
       await updateSpaceTitle(spaceId, editingTitle.trim());
     }
     setEditingSpaceId(null);
@@ -133,6 +137,17 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       setEditingSpaceId(null);
       setEditingTitle('');
     }
+  };
+
+  // Sync local switch state with current theme
+  React.useEffect(() => {
+    const isDark = (theme === 'dark') || (theme === 'system' && resolvedTheme === 'dark');
+    setIsDarkMode(isDark);
+  }, [theme, resolvedTheme]);
+
+  const handleToggleDarkMode = (checked: boolean) => {
+    setIsDarkMode(checked);
+    setTheme(checked ? 'dark' : 'light');
   };
 
   return (
@@ -338,10 +353,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 <Moon className="w-4 h-4 mr-2" />
                 Dark mode
               </div>
-              <Switch
-                checked={isDarkMode}
-                onCheckedChange={setIsDarkMode}
-              />
+              <Switch checked={isDarkMode} onCheckedChange={handleToggleDarkMode} />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-red-600">
