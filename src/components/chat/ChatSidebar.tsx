@@ -348,12 +348,12 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
               History
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="justify-between">
+            <DropdownMenuItem className="justify-between opacity-60 cursor-not-allowed" disabled title="Change theme in Settings">
               <div className="flex items-center">
                 <Moon className="w-4 h-4 mr-2" />
                 Dark mode
               </div>
-              <Switch checked={isDarkMode} onCheckedChange={handleToggleDarkMode} />
+              <Switch checked={isDarkMode} onCheckedChange={handleToggleDarkMode} disabled aria-readonly />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-red-600">
