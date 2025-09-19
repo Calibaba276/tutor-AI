@@ -34,16 +34,15 @@ import {
   CreditCard,
   LogOut,
   ChevronUp,
-  Moon
+  Moon,
+  MoreHorizontal,
+  Pencil,
+  Trash2
 } from 'lucide-react';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { useAuth } from '@/hooks/useAuth';
-
-interface RecentItem {
-  id: number;
-  title: string;
-  type: 'document' | 'chat';
-}
+import { useSpaces } from '@/hooks/useSpaces';
+import { ConversationSpace } from '@/lib/spacesRepo';
 
 interface ChatSidebarProps {
   onNewChat?: () => void;
@@ -51,6 +50,7 @@ interface ChatSidebarProps {
   onExplore?: () => void;
   onHistory?: () => void;
   onFeedback?: () => void;
+  onSpaceSelect?: (space: ConversationSpace) => void;
 }
 
 const ChatSidebar: React.FC<ChatSidebarProps> = ({
@@ -58,20 +58,21 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
   onSearch,
   onExplore, 
   onHistory,
-  onFeedback
+  onFeedback,
+  onSpaceSelect
 }) => {
   const sidebar = useSidebar();
   const collapsed = !sidebar?.open;
   const { name: userName, isLoading: userLoading } = useUserProfile();
   const { signOut } = useAuth();
+  const { spaces, isLoading: spacesLoading, updateSpaceTitle, removeSpace } = useSpaces();
   const [isDarkMode, setIsDarkMode] = React.useState(false);
+  const [editingSpaceId, setEditingSpaceId] = React.useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = React.useState('');
   
-  const recentItems: RecentItem[] = [
-    { id: 1, title: 'Matrices and Determinants', type: 'document' },
-    { id: 2, title: 'Generative AI Full Course', type: 'chat' },
-  ];
+  const recentItems = spaces.slice(0, 10); // Show only recent 10 spaces
 
-  const spaces = [
+  const workspaces = [
     { id: 1, name: 'Calebabs207@Gmail.Com' }
   ];
 
@@ -94,13 +95,53 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
     }
   };
 
+  const handleSpaceClick = (space: ConversationSpace) => {
+    if (onSpaceSelect) {
+      onSpaceSelect(space);
+    }
+  };
+
+  const handleEditSpace = (space: ConversationSpace, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingSpaceId(space.id);
+    setEditingTitle(space.title);
+  };
+
+  const handleSaveEdit = async (spaceId: string) => {
+    if (editingTitle.trim() && editingTitle !== editingTitle) {
+      await updateSpaceTitle(spaceId, editingTitle.trim());
+    }
+    setEditingSpaceId(null);
+    setEditingTitle('');
+  };
+
+  const handleDeleteSpace = async (spaceId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (window.confirm('Are you sure you want to delete this space?')) {
+      await removeSpace(spaceId);
+      // Redirect to new chat after deletion
+      if (onNewChat) {
+        onNewChat();
+      }
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent, spaceId: string) => {
+    if (e.key === 'Enter') {
+      handleSaveEdit(spaceId);
+    } else if (e.key === 'Escape') {
+      setEditingSpaceId(null);
+      setEditingTitle('');
+    }
+  };
+
   return (
     <Sidebar className="bg-background border-r">
       <div className="border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <img src='../src/images/tutor-ai-no-name.png' alt='Logo' className="w-24 h-24 -m-2" />
-            {!collapsed && <span className="font-semibold">tutor.AI</span>}
+            {!collapsed && <span className="font-semibold">tutor.ai</span>}
           </div>
 
         </div>
@@ -145,18 +186,90 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
           <>
             <SidebarGroup>
               <SidebarGroupLabel className="px-4 py-2 text-xs font-medium text-muted-foreground">
-                Spaces
+                Recent Spaces
               </SidebarGroupLabel>
               <SidebarGroupContent className="px-2">
                 <SidebarMenu>
-                  {recentItems.map((item) => (
-                    <SidebarMenuItem key={item.id}>
+                  {spacesLoading ? (
+                    <SidebarMenuItem>
                       <SidebarMenuButton className="w-full justify-start">
-                        <div className="w-2 h-2 bg-green-500 rounded-full" />
-                        <span className="text-sm truncate">{item.title}</span>
+                        <div className="w-2 h-2 bg-gray-300 rounded-full animate-pulse" />
+                        <span className="text-sm text-gray-400">Loading spaces...</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
-                  ))}
+                  ) : recentItems.length > 0 ? (
+                    recentItems.map((space) => (
+                      <SidebarMenuItem key={space.id}>
+                        <div className="group relative">
+                          <SidebarMenuButton 
+                            className="w-full justify-start pr-8 hover:bg-gray-100"
+                            onClick={() => handleSpaceClick(space)}
+                          >
+                            <div className="w-2 h-2 bg-green-500 rounded-full" />
+                            {editingSpaceId === space.id ? (
+                              <input
+                                type="text"
+                                value={editingTitle}
+                                onChange={(e) => setEditingTitle(e.target.value)}
+                                onBlur={() => handleSaveEdit(space.id)}
+                                onKeyDown={(e) => handleKeyPress(e, space.id)}
+                                className="text-sm bg-transparent border-none outline-none flex-1"
+                                autoFocus
+                                onClick={(e) => e.stopPropagation()}
+                              />
+                            ) : (
+                              <span className="text-sm truncate" title={space.title}>
+                                {space.title}
+                              </span>
+                            )}
+                          </SidebarMenuButton>
+                          <div className="absolute right-2 top-1/2 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="h-8 w-8 p-0"
+                                  onClick={(e) => e.stopPropagation()}
+                                  aria-label={`More options for ${space.title}`}
+                                >
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent 
+                                align="end" 
+                                className="w-48 p-1" 
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <DropdownMenuItem
+                                  onClick={(e) => handleEditSpace(space, e)}
+                                  className="group flex items-center gap-2 text-gray-700 focus:bg-gray-100 data-[highlighted]:bg-blue-50 data-[highlighted]:text-blue-600 data-[highlighted]:font-semibold"
+                                >
+                                  <Pencil className="w-4 h-4 text-gray-500 group-data-[highlighted]:text-blue-600" />
+                                  <span>Rename</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem 
+                                  onClick={(e) => handleDeleteSpace(space.id, e)}
+                                  className="group flex items-center gap-2 text-gray-700 focus:bg-gray-100 data-[highlighted]:bg-red-50 data-[highlighted]:text-red-600 data-[highlighted]:font-semibold"
+                                >
+                                  <Trash2 className="w-4 h-4 text-red-600 group-data-[highlighted]:text-red-600" />
+                                  <span className="text-red-600">Delete</span>
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </div>
+                      </SidebarMenuItem>
+                    ))
+                  ) : (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton className="w-full justify-start">
+                        <div className="w-2 h-2 bg-gray-300 rounded-full" />
+                        <span className="text-sm text-gray-400">No spaces yet</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>

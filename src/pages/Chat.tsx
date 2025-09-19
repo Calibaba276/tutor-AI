@@ -10,6 +10,8 @@ import WelcomeScreen from '@/components/chat/WelcomeScreen';
 import { AIService, ChatMessage } from '@/lib/aiService';
 import MemoryService from '@/lib/memoryService';
 import { getUserLearningContext } from '@/lib/onboardingRepo';
+import { useSpaces } from '@/hooks/useSpaces';
+import { ConversationSpace } from '@/lib/spacesRepo';
 
 let activeChatSession = null;
 
@@ -26,12 +28,10 @@ function Chat() {
   const [selectedDocument, setSelectedDocument] = useState<string | null>(null);
   const [leftPanelWidth, setLeftPanelWidth] = useState(50); // Percentage
   const [isResizing, setIsResizing] = useState(false);
-  const [conversationId] = useState(() => {
-    const id = crypto.randomUUID();
-    console.log('🧠 Memory enabled for conversation:', id);
-    return id;
-  }); // Generate unique conversation ID
+  const [currentSpace, setCurrentSpace] = useState<ConversationSpace | null>(null);
+  const [conversationId, setConversationId] = useState(() => crypto.randomUUID()); // Generate unique conversation ID
   const containerRef = useRef<HTMLDivElement>(null);
+  const { createNewSpace, createNewSpaceFromConversation, updateSpaceChatHistory, markSpaceAccessed } = useSpaces();
 
   const handleSendMessage = async () => {
     if (!message.trim() && images.length === 0 && documents.length === 0) return;
@@ -101,6 +101,34 @@ function Chat() {
       };
       
       setChatHistory(prev => [...prev, assistantMessage]);
+      
+      // Create or update space if this is a new conversation
+      if (isNewChat && currentMessage.trim()) {
+        try {
+          const newSpace = await createNewSpaceFromConversation(
+            currentMessage, 
+            fullResponse, 
+            [userMessage, assistantMessage]
+          );
+          if (newSpace) {
+            setCurrentSpace(newSpace);
+            console.log('✅ Created new conversation space with AI summary:', newSpace.title);
+          }
+        } catch (error) {
+          console.error('Error creating space:', error);
+          // Don't show error to user for space creation failure
+        }
+      } else if (currentSpace) {
+        // Update existing space with new chat history
+        try {
+          const updatedHistory = [...chatHistory, userMessage, assistantMessage];
+          await updateSpaceChatHistory(currentSpace.id, updatedHistory);
+          console.log('✅ Updated space chat history');
+        } catch (error) {
+          console.error('Error updating space:', error);
+          // Don't show error to user for space update failure
+        }
+      }
       
       // Check if AI response should be saved to memory
       const memoryCheck = MemoryService.shouldSaveAIResponse(fullResponse, currentMessage);
@@ -198,7 +226,36 @@ function Chat() {
     setStreamingMessage('');
     setCurrentStreamingModel('');
     setIsNewChat(true); // Set to new chat mode
-    toast.success('Started new chat!');
+    setCurrentSpace(null); // Clear current space
+    setConversationId(crypto.randomUUID()); // Generate new conversation ID
+    console.log('🧠 Memory enabled for new conversation:', conversationId);
+  };
+
+  const handleSpaceSelect = async (space: ConversationSpace) => {
+    // Load the selected space's conversation
+    console.log('🔄 Loading space:', space.title);
+    console.log('📝 Chat history length:', space.chat_history?.length || 0);
+    console.log('💬 Chat history:', space.chat_history);
+    
+    setChatHistory(space.chat_history || []);
+    setCurrentSpace(space);
+    setIsNewChat(false);
+    setMessage('');
+    setImages([]);
+    setDocuments([]);
+    setStreamingMessage('');
+    setCurrentStreamingModel('');
+    setConversationId(crypto.randomUUID()); // Generate new conversation ID for continued chat
+    
+    // Mark space as accessed
+    try {
+      await markSpaceAccessed(space.id);
+    } catch (error) {
+      console.error('Error marking space as accessed:', error);
+    }
+    
+    console.log('✅ Loaded space:', space.title);
+    console.log('🧠 Memory enabled for continued conversation:', conversationId);
   };
 
   const handleSearch = () => {
@@ -219,6 +276,15 @@ function Chat() {
   const handleFeedback = () => {
     // TODO: Implement feedback functionality
     toast.info('Thanks for wanting to give feedback! Feature coming soon.');
+  };
+
+  const handlePromptSelect = (prompt: string) => {
+    // Set the selected prompt as the message and automatically send it
+    setMessage(prompt);
+    // Use setTimeout to ensure state is updated before sending
+    setTimeout(() => {
+      handleSendMessage();
+    }, 0);
   };
 
   const handleImagesChange = (newImages: File[]) => {
@@ -274,6 +340,7 @@ function Chat() {
           onExplore={handleExplore}
           onHistory={handleHistory}
           onFeedback={handleFeedback}
+          onSpaceSelect={handleSpaceSelect}
         />
         
         <SidebarInset className="flex flex-col h-screen flex-1">
@@ -288,7 +355,7 @@ function Chat() {
           {isNewChat ? (
             /* New Chat Layout - Clean and Centered */
             <div className="flex-1 flex flex-col">
-              <WelcomeScreen onPromptSelect={setMessage} />
+              <WelcomeScreen onPromptSelect={handlePromptSelect} />
 
               {/* Chat Input - Always at bottom */}
               <div className="border-t border-gray-200 bg-white">

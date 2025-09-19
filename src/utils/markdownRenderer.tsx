@@ -10,6 +10,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
     const lines = text.split('\n');
     const elements: React.ReactNode[] = [];
     let listItems: string[] = [];
+    let orderedListItems: string[] = [];
     let codeBlock = '';
     let inCodeBlock = false;
     let lineIndex = 0;
@@ -26,6 +27,21 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
           </ul>
         );
         listItems = [];
+      }
+    };
+
+    const flushOrderedList = () => {
+      if (orderedListItems.length > 0) {
+        elements.push(
+          <ol key={`ordered-list-${lineIndex}`} className="list-decimal pl-6 my-2 space-y-1">
+            {orderedListItems.map((item, idx) => (
+              <li key={idx} className="text-sm">
+                {parseInlineMarkdown(item)}
+              </li>
+            ))}
+          </ol>
+        );
+        orderedListItems = [];
       }
     };
 
@@ -50,6 +66,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
           inCodeBlock = false;
         } else {
           flushList();
+          flushOrderedList();
           inCodeBlock = true;
           codeBlock = '';
         }
@@ -64,6 +81,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
       // Handle headers
       if (line.startsWith('# ')) {
         flushList();
+        flushOrderedList();
         elements.push(
           <h1 key={lineIndex} className="text-xl font-bold mt-4 mb-2 text-gray-900">
             {parseInlineMarkdown(line.substring(2))}
@@ -74,6 +92,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
       
       if (line.startsWith('## ')) {
         flushList();
+        flushOrderedList();
         elements.push(
           <h2 key={lineIndex} className="text-lg font-semibold mt-3 mb-2 text-gray-900">
             {parseInlineMarkdown(line.substring(3))}
@@ -84,6 +103,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
       
       if (line.startsWith('### ')) {
         flushList();
+        flushOrderedList();
         elements.push(
           <h3 key={lineIndex} className="text-base font-semibold mt-2 mb-1 text-gray-900">
             {parseInlineMarkdown(line.substring(4))}
@@ -94,6 +114,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
 
       // Handle lists
       if (line.match(/^[\s]*[-*+]\s+/)) {
+        flushOrderedList(); // Flush ordered list when switching to bullet list
         const listContent = line.replace(/^[\s]*[-*+]\s+/, '');
         listItems.push(listContent);
         continue;
@@ -101,19 +122,16 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
 
       // Handle numbered lists
       if (line.match(/^[\s]*\d+\.\s+/)) {
-        flushList();
+        flushList(); // Flush bullet list when switching to numbered list
         const listContent = line.replace(/^[\s]*\d+\.\s+/, '');
-        elements.push(
-          <ol key={lineIndex} className="list-decimal pl-6 my-2">
-            <li className="text-sm">{parseInlineMarkdown(listContent)}</li>
-          </ol>
-        );
+        orderedListItems.push(listContent);
         continue;
       }
 
       // Handle empty lines
       if (line.trim() === '') {
         flushList();
+        flushOrderedList();
         if (elements.length > 0) {
           elements.push(<br key={lineIndex} />);
         }
@@ -122,6 +140,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
 
       // Handle regular paragraphs
       flushList();
+      flushOrderedList();
       elements.push(
         <p key={lineIndex} className="text-sm mb-2">
           {parseInlineMarkdown(line)}
@@ -131,6 +150,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, className 
 
     // Flush any remaining content
     flushList();
+    flushOrderedList();
     if (inCodeBlock) {
       flushCodeBlock();
     }
