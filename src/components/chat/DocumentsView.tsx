@@ -9,8 +9,7 @@ import {
   Search,
   Pencil,
   Trash2,
-  ArrowLeft,
-  Upload
+  ArrowLeft
 } from 'lucide-react';
 import supabase from '@/lib/supaClient';
 import {
@@ -26,7 +25,7 @@ interface StoredDocumentItem {
   name: string;
   sizeBytes: number;
   mimeType: string | null;
-  path: string; // userId/filename
+  path: string;
 }
 
 interface DocumentsViewProps {
@@ -48,9 +47,6 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
   const [viewerDoc, setViewerDoc] = useState<StoredDocumentItem | null>(null);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [isViewerLoading, setIsViewerLoading] = useState<boolean>(false);
-  const [isUploading, setIsUploading] = useState<boolean>(false);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const formatFileSize = (bytes: number) => {
     if (!bytes || bytes <= 0) return '0 Bytes';
@@ -114,102 +110,7 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
     loadUserDocuments();
   }, []);
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
 
-    setIsUploading(true);
-    
-    try {
-      const { data: userData } = await supabase.auth.getUser();
-      const userId = userData.user?.id;
-      if (!userId) {
-        throw new Error('User not authenticated');
-      }
-
-      for (const file of Array.from(files)) {
-        const userSpecificPath = `${userId}/${file.name}`;
-        
-        // Check if file already exists
-        const { data: existingFiles } = await supabase.storage
-          .from('uploadedfiles')
-          .list(userId, { search: file.name });
-        
-        if (existingFiles && existingFiles.some(f => f.name === file.name)) {
-          console.log(`File ${file.name} already exists, skipping...`);
-          continue;
-        }
-
-        // Upload file
-        const { error: uploadError } = await supabase.storage
-          .from('uploadedfiles')
-          .upload(userSpecificPath, file, {
-            cacheControl: '3600',
-            upsert: false
-          });
-
-        if (uploadError) {
-          console.error(`Error uploading ${file.name}:`, uploadError);
-          continue;
-        }
-
-        // Add to documents list
-        const newDoc: StoredDocumentItem = {
-          id: userSpecificPath,
-          name: file.name,
-          sizeBytes: file.size,
-          mimeType: file.type,
-          path: userSpecificPath,
-        };
-
-        setDocuments(prev => [...prev, newDoc]);
-
-        // After successful upload, trigger processing via Edge Function (consistent with UploadStep)
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) {
-            const { data: sessionData, error: sessErr } = await supabase.auth.getSession();
-            const accessToken = sessionData?.session?.access_token;
-            if (sessErr || !accessToken) {
-              console.error('No access token for function call:', sessErr);
-            } else {
-              const payload = {
-                user_id: user.id,
-                file_name: file.name,
-                file_type: file.type,
-                file_size: file.size,
-                storage_path: userSpecificPath
-              };
-
-              const { data: fnData, error: fnError } = await supabase.functions.invoke('process-documents', {
-                body: payload,
-                headers: {
-                  Authorization: `Bearer ${accessToken}`
-                }
-              });
-
-              if (fnError) {
-                try {
-                  console.error('process-documents function error:', fnError);
-                } catch {}
-              }
-            }
-          }
-        } catch (ingestionError) {
-          console.log('Ingestion triggered (may process in background):', ingestionError);
-        }
-      }
-    } catch (error) {
-      console.error('Upload error:', error);
-      setErrorMessage('Failed to upload files. Please try again.');
-    } finally {
-      setIsUploading(false);
-      // Reset input
-      if (event.target) {
-        event.target.value = '';
-      }
-    }
-  };
 
   const handleView = async (doc: StoredDocumentItem) => {
     try {
@@ -491,21 +392,6 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
           <div className="p-4 border-b border-gray-200">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-900">Your Materials</h2>
-              <Button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-                className="h-8 px-3 text-sm"
-                variant="outline"
-              >
-                {isUploading ? (
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload
-                  </>
-                )}
-              </Button>
             </div>
             
             {/* Search Bar */}
@@ -663,15 +549,7 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
             )}
           </div>
 
-          {/* Hidden File Input */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept=".pdf,.txt,.doc,.docx,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
+
         </>
       )}
     </div>

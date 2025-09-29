@@ -319,7 +319,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             <Button variant="ghost" className="w-full justify-between p-2">
               <div className="flex items-center space-x-3">
                 <Avatar className="w-8 h-8">
-                  <AvatarImage src="/placeholder.svg" />
+                  <AvatarImage src="/default-avatar.svg" />
                   <AvatarFallback>{getInitials(userName)}</AvatarFallback>
                 </Avatar>
                 {!collapsed && (

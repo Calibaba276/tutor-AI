@@ -104,6 +104,11 @@ function Chat() {
       
       setChatHistory(prev => [...prev, assistantMessage]);
       
+      // Clear streaming/loading states immediately after response is complete
+      setStreamingMessage('');
+      setCurrentStreamingModel('');
+      setIsLoading(false);
+      
       // Create or update space if this is a new conversation
       if (isNewChat && currentMessage.trim()) {
         try {
@@ -132,40 +137,29 @@ function Chat() {
         }
       }
       
-      // Check if AI response should be saved to memory
+      // Check if AI response should be saved to memory (run silently in background)
       const memoryCheck = MemoryService.shouldSaveAIResponse(fullResponse, currentMessage);
       console.log('🧠 Memory check:', memoryCheck);
       
       if (memoryCheck.shouldSave) {
-        try {
-          const memoryResult = await MemoryService.storeAIResponse(
-            conversationId,
-            fullResponse,
-            memoryCheck.isUserRequested,
-            memoryCheck.isLongResponse
-          );
-          
+        // Run memory operations in background without showing success toasts
+        MemoryService.storeAIResponse(
+          conversationId,
+          fullResponse,
+          memoryCheck.isUserRequested,
+          memoryCheck.isLongResponse
+        ).then(memoryResult => {
           if (memoryResult.success) {
             console.log('✅ AI response saved to memory:', memoryResult.summaryId);
-            
-            // Show success toast with different messages based on criteria
-            if (memoryCheck.isUserRequested) {
-              toast.success('💾 Saved to memory as requested!', {
-                description: 'This AI response has been stored for future reference.'
-              });
-            } else {
-              toast.success('🧠 Detailed response saved to memory', {
-                description: 'This comprehensive response has been automatically stored.'
-              });
-            }
+            // No toast for successful memory operations - they should be silent
           } else {
             console.warn('⚠️ Failed to save AI response to memory:', memoryResult.error);
             toast.error('Failed to save response to memory');
           }
-        } catch (error) {
+        }).catch(error => {
           console.error('❌ Error saving AI response to memory:', error);
           toast.error('Error saving response to memory');
-        }
+        });
       } else {
         console.log('ℹ️ AI response not saved to memory:', memoryCheck.reason);
       }
@@ -204,7 +198,13 @@ function Chat() {
       setChatHistory(prev => [...prev, errorMessage_chat]);
       toast.error(errorMessage);
     } finally {
-      setIsLoading(false);
+      // Only set loading to false if it wasn't already set earlier
+      // This handles the error case where loading states weren't cleared
+      if (isLoading) {
+        setIsLoading(false);
+        setStreamingMessage('');
+        setCurrentStreamingModel('');
+      }
     }
   };
 
