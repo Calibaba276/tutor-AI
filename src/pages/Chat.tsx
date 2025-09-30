@@ -217,6 +217,23 @@ function Chat() {
 
   const handleActionClick = (action: string) => {
     console.log('Action clicked:', action);
+    
+    switch (action) {
+      case 'create-flashcards':
+        // TODO: Implement flashcard creation logic
+        toast.info('Flashcard creation coming soon!');
+        break;
+      case 'create-quiz':
+        // TODO: Implement quiz creation logic
+        toast.info('Quiz creation coming soon!');
+        break;
+      case 'create-test':
+        // TODO: Implement test creation logic
+        toast.info('Test creation coming soon!');
+        break;
+      default:
+        console.log('Unknown action:', action);
+    }
   };
 
   const handleNewChat = () => {
@@ -416,25 +433,30 @@ function Chat() {
                     chatHistory={chatHistory}
                     isLoading={isLoading}
                     streamingMessage={streamingMessage}
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
                   />
                 </div>
 
-                <div className="border-t border-gray-200">
-                  <ChatInput
-                    message={message}
-                    onMessageChange={setMessage}
-                    onSendMessage={handleSendMessage}
-                    onKeyPress={handleKeyPress}
-                    onImagesChange={handleImagesChange}
-                    onDocumentsChange={handleDocumentsChange}
-                    images={images}
-                    documents={documents}
-                    currentModel={currentStreamingModel || "Gemini 2.0 Flash"}
-                    isLoading={isLoading}
-                    isStreaming={!!streamingMessage}
-                    chatHistory={chatHistory}
-                  />
-                </div>
+                {/* Only show ChatInput when on the Chat tab */}
+                {activeTab === 'chat' && (
+                  <div className="border-t border-gray-200">
+                    <ChatInput
+                      message={message}
+                      onMessageChange={setMessage}
+                      onSendMessage={handleSendMessage}
+                      onKeyPress={handleKeyPress}
+                      onImagesChange={handleImagesChange}
+                      onDocumentsChange={handleDocumentsChange}
+                      images={images}
+                      documents={documents}
+                      currentModel={currentStreamingModel || "Gemini 2.0 Flash"}
+                      isLoading={isLoading}
+                      isStreaming={!!streamingMessage}
+                      chatHistory={chatHistory}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           )}

@@ -1,31 +1,60 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChatMessage } from '@/lib/aiService';
 import { Button } from '@/components/ui/button';
-import { FileText, Lightbulb, MessageCircle } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { FileText, Lightbulb, MessageCircle, CreditCard, HelpCircle, ClipboardList } from 'lucide-react';
 import MarkdownRenderer from '@/utils/markdownRenderer';
+import FlashcardDialog, { FlashcardSetData } from './FlashcardDialog';
 
 interface ConversationViewProps {
   chatHistory: ChatMessage[];
   isLoading: boolean;
   onActionClick: (action: string) => void;
   streamingMessage?: string;
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
 }
 
 const ConversationView: React.FC<ConversationViewProps> = ({ 
   chatHistory, 
   isLoading, 
   onActionClick,
-  streamingMessage 
+  streamingMessage,
+  activeTab = 'chat',
+  onTabChange
 }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasDocuments = chatHistory.some(msg => msg.documents && msg.documents.length > 0);
+  
+  const [currentTab, setCurrentTab] = useState(activeTab);
+  const [showFlashcardDialog, setShowFlashcardDialog] = useState(false);
+
+  // Sync with prop changes
+  useEffect(() => {
+    setCurrentTab(activeTab);
+  }, [activeTab]);
+
+  // Handle tab change
+  const handleTabChange = (tab: string) => {
+    setCurrentTab(tab);
+    onTabChange?.(tab);
+  };
+
+  // Handle flashcard creation
+  const handleCreateFlashcardSet = (data: FlashcardSetData) => {
+    console.log('Creating flashcard set:', data);
+    // TODO: Implement flashcard creation logic
+    onActionClick('create-flashcards');
+  };
 
   // Auto-scroll to bottom when new messages or streaming content arrives
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatHistory.length, streamingMessage]);
 
-  if (chatHistory.length === 0) {
+  // Render chat content
+  const renderChatContent = () => {
+    if (chatHistory.length === 0) {
     return (
       <div className="h-full flex items-center justify-center p-8">
         <div className="text-center max-w-md">
@@ -71,9 +100,9 @@ const ConversationView: React.FC<ConversationViewProps> = ({
         </div>
       </div>
     );
-  }
+    }
 
-  return (
+    return (
     <div className="h-full overflow-y-auto p-4 space-y-4">
       {chatHistory.map((message, index) => (
         <div
@@ -160,6 +189,117 @@ const ConversationView: React.FC<ConversationViewProps> = ({
       {/* Auto-scroll anchor */}
       <div ref={messagesEndRef} />
     </div>
+    );
+  };
+
+  // Render flashcards content
+  const renderFlashcardsContent = () => {
+    return (
+      <div className="h-full flex items-center justify-center p-8">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CreditCard className="w-8 h-8 text-blue-600" />
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Flashcards</h3>
+          <p className="text-gray-600 mb-4">
+            Create and review flashcards based on your uploaded materials.
+          </p>
+          <Button onClick={() => setShowFlashcardDialog(true)} className="bg-blue-600 hover:bg-blue-700">
+            Create Flashcards
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  // Render quizzes content
+  const renderQuizzesContent = () => {
+    return (
+      <div className="h-full flex items-center justify-center p-8">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <HelpCircle className="w-8 h-8 text-green-600" />
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Quizzes</h3>
+          <p className="text-gray-600 mb-4">
+            Test your knowledge with AI-generated quizzes from your study materials.
+          </p>
+          <Button onClick={() => onActionClick('create-quiz')} className="bg-green-600 hover:bg-green-700">
+            Create Quiz
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  // Render tests content
+  const renderTestsContent = () => {
+    return (
+      <div className="h-full flex items-center justify-center p-8">
+        <div className="text-center max-w-md">
+          <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <ClipboardList className="w-8 h-8 text-purple-600" />
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Tests</h3>
+          <p className="text-gray-600 mb-4">
+            Take comprehensive tests to evaluate your understanding.
+          </p>
+          <Button onClick={() => onActionClick('create-test')} className="bg-purple-600 hover:bg-purple-700">
+            Create Test
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <Tabs value={currentTab} onValueChange={handleTabChange} className="h-full flex flex-col">
+      {/* Fixed Header with Tabs */}
+      <div className="sticky top-0 z-10 border-b bg-white px-4 py-2 shadow-sm">
+        <TabsList className="grid w-full max-w-md grid-cols-4 bg-gray-100 mx-auto">
+          <TabsTrigger value="chat" className="flex items-center gap-2">
+            <MessageCircle className="w-4 h-4" />
+            <span className="hidden sm:inline">Chat</span>
+          </TabsTrigger>
+          <TabsTrigger value="flashcards" className="flex items-center gap-2">
+            <CreditCard className="w-4 h-4" />
+            <span className="hidden sm:inline">Flashcards</span>
+          </TabsTrigger>
+          <TabsTrigger value="quizzes" className="flex items-center gap-2">
+            <HelpCircle className="w-4 h-4" />
+            <span className="hidden sm:inline">Quizzes</span>
+          </TabsTrigger>
+          <TabsTrigger value="tests" className="flex items-center gap-2">
+            <ClipboardList className="w-4 h-4" />
+            <span className="hidden sm:inline">Tests</span>
+          </TabsTrigger>
+        </TabsList>
+      </div>
+
+      {/* Tab Content */}
+      <TabsContent value="chat" className="flex-1 mt-0 overflow-hidden">
+        {renderChatContent()}
+      </TabsContent>
+      
+      <TabsContent value="flashcards" className="flex-1 mt-0 overflow-hidden">
+        {renderFlashcardsContent()}
+      </TabsContent>
+      
+      <TabsContent value="quizzes" className="flex-1 mt-0 overflow-hidden">
+        {renderQuizzesContent()}
+      </TabsContent>
+      
+      <TabsContent value="tests" className="flex-1 mt-0 overflow-hidden">
+        {renderTestsContent()}
+      </TabsContent>
+
+      {/* Flashcard Dialog */}
+      <FlashcardDialog
+        open={showFlashcardDialog}
+        onOpenChange={setShowFlashcardDialog}
+        onCreateSet={handleCreateFlashcardSet}
+      />
+    </Tabs>
   );
 };
 
