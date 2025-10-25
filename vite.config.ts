@@ -19,10 +19,4 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  optimizeDeps: {
-    include: ['@syncfusion/ej2-react-pdfviewer']
-  },
-  define: {
-    global: 'globalThis',
-  },
 }));

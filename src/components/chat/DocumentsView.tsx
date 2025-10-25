@@ -12,7 +12,6 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import supabase from '@/lib/supaClient';
-import SyncfusionPDFViewer from './SyncfusionPDFViewer';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -279,45 +278,46 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
       {viewerMode && viewerDoc && (
         <div className="h-full flex flex-col bg-white">
           {/* Viewer Header */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-white to-gray-50">
-            <div className="flex items-center space-x-4">
+          <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
+            <div className="flex items-center space-x-3">
               <Button 
                 variant="ghost" 
                 size="sm" 
                 onClick={closeViewer}
-                className="h-9 px-4 flex items-center space-x-2 hover:bg-gray-200 border border-gray-300 rounded-md transition-colors"
+                className="h-8 px-3 flex items-center space-x-2 hover:bg-gray-200"
                 aria-label="Back to documents"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span className="font-medium">Back</span>
+                <span>Back</span>
               </Button>
-              <div className="h-8 w-px bg-gray-300"></div>
+              <div className="h-6 w-px bg-gray-300"></div>
               <div className="min-w-0">
-                <h2 className="text-xl font-serif font-bold text-gray-900 truncate tracking-wide">{viewerDoc.name}</h2>
-                <p className="text-sm text-gray-600 mt-1 font-medium">
-                  {formatFileSize(viewerDoc.sizeBytes)} • {viewerDoc.mimeType || 'Document'} • Academic Material
+                <h2 className="text-lg font-semibold text-gray-900 truncate">{viewerDoc.name}</h2>
+                <p className="text-sm text-gray-500">
+                  {formatFileSize(viewerDoc.sizeBytes)} • {viewerDoc.mimeType || 'Unknown type'}
                 </p>
               </div>
             </div>
+
           </div>
 
           {/* Viewer Content */}
-          <div className="flex-1 overflow-hidden p-8 bg-gray-50">
+          <div className="flex-1 overflow-hidden p-4">
             {isViewerLoading && (
               <div className="h-full flex items-center justify-center">
                 <div className="text-center">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                  <p className="text-gray-600 font-medium">Loading academic material...</p>
+                  <p className="text-gray-600">Loading document...</p>
                 </div>
               </div>
             )}
             {!isViewerLoading && viewerUrl && (
-              <div className="h-full w-full max-w-5xl mx-auto">
+              <div className="h-full w-full">
                 {(() => {
                   const t = determineType(viewerDoc);
                   if (t === 'image') {
                     return (
-                      <div className="h-full flex items-center justify-center bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200">
+                      <div className="h-full flex items-center justify-center bg-gray-100 rounded-lg overflow-hidden">
                         <img 
                           src={viewerUrl} 
                           alt={viewerDoc.name} 
@@ -328,19 +328,18 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                   }
                   if (t === 'pdf') {
                     return (
-                      <div className="h-full w-full bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200">
-                        <SyncfusionPDFViewer 
-                          documentUrl={viewerUrl} 
-                          documentName={viewerDoc.name}
-                          height="100%"
-                          width="100%"
+                      <div className="h-full w-full bg-gray-100 rounded-lg overflow-hidden">
+                        <iframe 
+                          title={viewerDoc.name} 
+                          src={viewerUrl} 
+                          className="w-full h-full border-0" 
                         />
                       </div>
                     );
                   }
                   if (t === 'video') {
                     return (
-                      <div className="h-full flex items-center justify-center bg-white rounded-lg overflow-hidden shadow-lg border border-gray-200">
+                      <div className="h-full flex items-center justify-center bg-gray-100 rounded-lg overflow-hidden">
                         <video 
                           src={viewerUrl} 
                           controls 
@@ -350,7 +349,7 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                     );
                   }
                   return (
-                    <div className="h-full flex items-center justify-center bg-white rounded-lg shadow-lg border border-gray-200">
+                    <div className="h-full flex items-center justify-center bg-gray-100 rounded-lg">
                       <div className="text-center p-8">
                         <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
                         <h3 className="text-lg font-medium text-gray-900 mb-2">Preview not available</h3>
@@ -432,16 +431,7 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                       return <img src={previewUrl} alt={previewDoc.name} className="max-h-96 w-full object-contain" />;
                     }
                     if (t === 'pdf') {
-                      return (
-                        <div className="w-full h-96 bg-white border border-gray-200 rounded-md overflow-hidden shadow-sm">
-                          <SyncfusionPDFViewer 
-                            documentUrl={previewUrl} 
-                            documentName={previewDoc.name}
-                            height="384px"
-                            width="100%"
-                          />
-                        </div>
-                      );
+                      return <iframe title={previewDoc.name} src={previewUrl} className="w-full h-96" />;
                     }
                     if (t === 'video') {
                       return <video src={previewUrl} controls className="w-full max-h-96" />;

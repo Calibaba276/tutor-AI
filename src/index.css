@@ -2,18 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Syncfusion theme import */
-@import '../node_modules/@syncfusion/ej2-base/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-buttons/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-dropdowns/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-inputs/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-lists/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-navigations/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-popups/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-splitbuttons/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-notifications/styles/material.css';
-@import '../node_modules/@syncfusion/ej2-react-pdfviewer/styles/material.css';
-
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -110,31 +98,4 @@
   body {
     @apply bg-background text-foreground;
   }
-}
-
-/* Custom Syncfusion PDF Viewer styles */
-.syncfusion-pdf-viewer-container {
-  position: relative;
-}
-
-.syncfusion-pdf-viewer-container .e-pv-toolbar {
-  background-color: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
-}
-
-.syncfusion-pdf-viewer-container .e-pv-toolbar .e-toolbar-item {
-  margin: 0 2px;
-}
-
-.syncfusion-pdf-viewer-container .e-pv-page-container {
-  background-color: #f5f5f5;
-}
-
-/* Override some Syncfusion styles to match your app theme */
-.e-pv-toolbar .e-toolbar-item .e-btn {
-  border-radius: 6px;
-}
-
-.e-pv-toolbar .e-toolbar-item .e-btn:hover {
-  background-color: #e9ecef;
 }
