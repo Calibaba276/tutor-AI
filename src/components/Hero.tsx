@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { getValidSession } from '@/utils/authUtils';
 import { hasExistingUserOnboarding } from '@/lib/onboardingRepo';
 
+// I am feeling really soft
+
 const Hero = () => {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
