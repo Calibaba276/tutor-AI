@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import CustomPDFViewer from '@/components/customPDFViewer';
 
 interface StoredDocumentItem {
   id: string;
@@ -328,12 +329,8 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                   }
                   if (t === 'pdf') {
                     return (
-                      <div className="h-full w-full bg-gray-100 rounded-lg overflow-hidden">
-                        <iframe 
-                          title={viewerDoc.name} 
-                          src={viewerUrl} 
-                          className="w-full h-full border-0" 
-                        />
+                      <div className="h-full w-full rounded-lg overflow-hidden">
+                        <CustomPDFViewer fileUrl={viewerUrl} />
                       </div>
                     );
                   }
@@ -431,7 +428,11 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                       return <img src={previewUrl} alt={previewDoc.name} className="max-h-96 w-full object-contain" />;
                     }
                     if (t === 'pdf') {
-                      return <iframe title={previewDoc.name} src={previewUrl} className="w-full h-96" />;
+                      return (
+                        <div className="h-96">
+                          <CustomPDFViewer fileUrl={previewUrl} />
+                        </div>
+                      );
                     }
                     if (t === 'video') {
                       return <video src={previewUrl} controls className="w-full max-h-96" />;

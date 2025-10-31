@@ -1,0 +1,41 @@
+/* pdf-viewer.css */
+
+/* Overall toolbar look */
+.rpv-toolbar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Buttons */
+.rpv-toolbar__item {
+  background: transparent !important;
+  border: none !important;
+  padding: 6px !important;
+  border-radius: 8px !important;
+  transition: background 0.2s ease;
+}
+
+.rpv-toolbar__item:hover {
+  background: #f3f4f6 !important; /* Light hover effect */
+}
+
+/* Input fields */
+.rpv-core__textbox {
+  background: #f9fafb !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 6px !important;
+  padding: 4px 6px !important;
+  width: 40px !important;
+}
+
+/* Page count text */
+.rpv-toolbar__label {
+  font-size: 13px !important;
+  color: #4b5563 !important;
+}
+
+/* Viewer background */
+.rpv-core__viewer {
+  background: #fdfdfd !important;
+}
