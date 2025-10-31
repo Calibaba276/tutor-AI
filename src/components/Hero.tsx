@@ -37,7 +37,7 @@ const Hero = () => {
       <div className="max-w-6xl mx-auto -my-4 text-center">
         {/* Logo */}
         <div className="flex justify-center mb-6 md:mb-8">
-          <img src="../src/images/tutor-ai-no-name.png" alt="Tutor AI Logo" className="w-48 h-48 -mt-14 -mb-20" />
+          <img src="/images/tutor-ai-no-name.png" alt="Tutor AI Logo" className="w-48 h-48 -mt-14 -mb-20" />
         </div>
         
         {/* Main heading */}
