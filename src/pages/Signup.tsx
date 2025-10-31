@@ -147,7 +147,7 @@ const Signup = () => {
         {/* Logo */}
         <div className="text-center mb-4">
           <div>
-            <img src='../src/images/tutor-ai.png' alt="Logo" className="h-24 w-24 flex items-center justify-center mx-auto" />
+            <img src='/images/tutor-ai.png' alt="Logo" className="h-24 w-24 flex items-center justify-center mx-auto" />
           </div>
           <h1 className="text-xl font-bold text-gray-900">
             Create Account
