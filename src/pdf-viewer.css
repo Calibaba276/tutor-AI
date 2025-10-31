@@ -39,3 +39,22 @@
 .rpv-core__viewer {
   background: #fdfdfd !important;
 }
+
+/* Text Selection Highlight */
+.rpv-core__text-layer ::selection {
+  background: rgba(59, 130, 246, 0.3) !important; /* Blue highlight */
+}
+
+.rpv-core__text-layer ::-moz-selection {
+  background: rgba(59, 130, 246, 0.3) !important; /* Blue highlight for Firefox */
+}
+
+/* Highlight target styles */
+.rpv-highlight__target {
+  cursor: pointer;
+}
+
+.rpv-highlight__target-selected {
+  background: rgba(59, 130, 246, 0.2) !important;
+  border-radius: 2px;
+}

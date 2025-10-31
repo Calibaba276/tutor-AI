@@ -306,6 +306,46 @@ function Chat() {
     }, 0);
   };
 
+  const handleHighlightAction = async (
+    action: 'explain' | 'chat' | 'quiz' | 'flashcards',
+    selectedText: string,
+    documentContext: string,
+    documentName: string
+  ) => {
+    console.log('Highlight action:', action, 'Text:', selectedText, 'Doc:', documentName);
+
+    // Switch to chat tab if not already there
+    if (activeTab !== 'chat') {
+      setActiveTab('chat');
+    }
+
+    let prompt = '';
+    
+    switch (action) {
+      case 'explain':
+        prompt = `Please explain the following text from "${documentName}":\n\n"${selectedText}"`;
+        break;
+      case 'chat':
+        // For chat, just populate the input with context, let user add their question
+        setMessage(`Regarding this text from "${documentName}": "${selectedText}"\n\n`);
+        return; // Don't auto-send for chat
+      case 'quiz':
+        prompt = `Create a quiz with 5 questions based on the following text from "${documentName}":\n\n"${selectedText}"`;
+        break;
+      case 'flashcards':
+        prompt = `Create flashcards (question and answer pairs) based on the following text from "${documentName}":\n\n"${selectedText}"`;
+        break;
+    }
+
+    // Set the message and send it
+    setMessage(prompt);
+    
+    // Use setTimeout to ensure state is updated before sending
+    setTimeout(() => {
+      handleSendMessage();
+    }, 100);
+  };
+
   const handleImagesChange = (newImages: File[]) => {
     setImages(newImages);
   };
@@ -410,6 +450,7 @@ function Chat() {
                 <DocumentsView 
                   selectedDocument={selectedDocument}
                   onDocumentSelect={handleDocumentSelect}
+                  onHighlightAction={handleHighlightAction}
                 />
               </div>
 

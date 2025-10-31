@@ -32,9 +32,10 @@ interface StoredDocumentItem {
 interface DocumentsViewProps {
   selectedDocument: string | null;
   onDocumentSelect: (documentName: string) => void;
+  onHighlightAction?: (action: 'explain' | 'chat' | 'quiz' | 'flashcards', selectedText: string, documentContext: string, documentName: string) => void;
 }
 
-const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocumentSelect }) => {
+const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocumentSelect, onHighlightAction }) => {
   const [documents, setDocuments] = useState<StoredDocumentItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -330,7 +331,15 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                   if (t === 'pdf') {
                     return (
                       <div className="h-full w-full rounded-lg overflow-hidden">
-                        <CustomPDFViewer fileUrl={viewerUrl} />
+                        <CustomPDFViewer 
+                          fileUrl={viewerUrl} 
+                          documentName={viewerDoc.name}
+                          onHighlightAction={(action, selectedText, documentContext) => {
+                            if (onHighlightAction) {
+                              onHighlightAction(action, selectedText, documentContext, viewerDoc.name);
+                            }
+                          }}
+                        />
                       </div>
                     );
                   }
@@ -430,7 +439,15 @@ const DocumentsView: React.FC<DocumentsViewProps> = ({ selectedDocument, onDocum
                     if (t === 'pdf') {
                       return (
                         <div className="h-96">
-                          <CustomPDFViewer fileUrl={previewUrl} />
+                          <CustomPDFViewer 
+                            fileUrl={previewUrl}
+                            documentName={previewDoc.name}
+                            onHighlightAction={(action, selectedText, documentContext) => {
+                              if (onHighlightAction) {
+                                onHighlightAction(action, selectedText, documentContext, previewDoc.name);
+                              }
+                            }}
+                          />
                         </div>
                       );
                     }
