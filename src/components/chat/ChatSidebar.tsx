@@ -155,7 +155,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       <div className="border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <img src='../src/images/tutor-ai-no-name.png' alt='Logo' className="w-24 h-24 -m-2" />
+            <img src='/images/tutor-ai-no-name.png' alt='Logo' className="w-24 h-24 -m-2" />
             {!collapsed && <span className="font-semibold">tutor.ai</span>}
           </div>
 

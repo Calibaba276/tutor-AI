@@ -38,7 +38,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onPromptSelect }) => {
         {/* tutor.AI Logo and Branding */}
         <div className="flex flex-col items-center space-y-4">
           <img 
-            src='../src/images/tutor-ai.png' 
+            src='/images/tutor-ai.png' 
             alt="tutor.AI" 
             className="h-36 w-36 -m-5"
           />

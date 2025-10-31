@@ -14,7 +14,7 @@ const WelcomeStep = ({ onNext }: WelcomeStepProps) => {
   return (
     <div className="max-w-lg mx-auto text-center space-y-8 relative pb-16">
       <div className="space-y-8">
-        <img src="../src/images/tutor-ai-no-name.png" alt="Tutor AI Logo" className="w-64 h-64 -mt-14 -mb-10 ml-32 flex" />
+        <img src="/images/tutor-ai-no-name.png" alt="Tutor AI Logo" className="w-64 h-64 -mt-14 -mb-10 ml-32 flex" />
         
         <div className="space-y-4">
           <h1 className="text-4xl font-bold text-foreground">

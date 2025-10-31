@@ -11,7 +11,7 @@ const About = () => {
           {/* Left side - Image placeholder moved above heading */}
           <div className="rounded-lg md: w-full flex items-center justify-center order-1 lg:order-1">
               <img 
-                src="../src/images/about-us.jpg" 
+                src="/images/about-us.jpg" 
                 className="h-128 h-256 object-cover rounded-lg" 
                 alt="About Tutor.AI"
               />

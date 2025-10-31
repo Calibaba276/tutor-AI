@@ -49,7 +49,7 @@ const Header = () => {
             <Link to="/">
               <img 
                 className="w-24 sm:w-28 h-auto transition-transform hover:scale-105" 
-                src='../src/images/tutor-ai.png' 
+                src='/images/tutor-ai.png' 
                 alt="Tutor AI Logo"
               />
             </Link>

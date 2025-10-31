@@ -38,7 +38,7 @@ const Index = () => {
       {checking ? (
         <div className="min-h-screen bg-background flex items-center justify-center">
           <div className="text-center">
-            <img src='../src/images/tutor-ai.png' alt="Tutor AI Logo" className="w-24 h-24 mx-auto animate-pulse" />
+            <img src='/images/tutor-ai.png' alt="Tutor AI Logo" className="w-24 h-24 mx-auto animate-pulse" />
             <p className="text-muted-foreground text-lg mt-2">Loading...</p>
           </div>
         </div>

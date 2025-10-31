@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import logoPng from '@/images/tutor-ai.png';
+import logoPng from '/images/tutor-ai.png';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { isTokenExpired } from '@/utils/authUtils';
